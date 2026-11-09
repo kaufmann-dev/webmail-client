@@ -248,6 +248,7 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   added (`src/lib/list-refresh.ts`). Narrowing the account selection within the same view hides
   the other accounts' messages at once (`narrowedScope`) while the new list loads, and links
   already lead to the narrowed view. The window's focus refreshes the list, except when focus
-  comes back from the message frame.
+  comes back from the message frame. The refresh button in the list header does the same on demand
+  (`mail:list` and `mail:counts`) and shows a spinner until the first stage arrives.
 - Every `overflow-y-auto` scroll area is also `relative`. Otherwise `sr-only` labels inside it
   (absolutely positioned) are placed against the page and stretch it past the `h-dvh` shell.

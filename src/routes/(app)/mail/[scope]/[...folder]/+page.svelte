@@ -10,6 +10,7 @@
 	import Mail from '@lucide/svelte/icons/mail';
 	import MailOpen from '@lucide/svelte/icons/mail-open';
 	import Menu from '@lucide/svelte/icons/menu';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Search from '@lucide/svelte/icons/search';
 	import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 	import Star from '@lucide/svelte/icons/star';
@@ -178,6 +179,19 @@
 
 	function refresh(...ids: string[]) {
 		for (const id of ids) invalidate(id);
+	}
+
+	let refreshing = $state(false);
+
+	/** The refresh button: reloads the list and counts like the focus refresh, showing progress. */
+	async function refreshNow() {
+		if (refreshing) return;
+		refreshing = true;
+		try {
+			await Promise.all([invalidate('mail:list'), invalidate('mail:counts')]);
+		} finally {
+			refreshing = false;
+		}
 	}
 
 	const FOLDER_ACTIONS = {
@@ -636,6 +650,16 @@
 				{#if navigating.to}
 					<Spinner aria-label="Loading" />
 				{/if}
+				<TooltipButton
+					tooltip="Refresh"
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Refresh"
+					disabled={refreshing}
+					onclick={refreshNow}
+				>
+					{#if refreshing}<Spinner aria-label="Refreshing" />{:else}<RefreshCw />{/if}
+				</TooltipButton>
 			</div>
 			<form method="GET" action={basePath} class="flex gap-1" role="search">
 				{#if data.filter !== 'all'}<input type="hidden" name="filter" value={data.filter} />{/if}
