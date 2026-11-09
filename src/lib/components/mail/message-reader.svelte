@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
 	import Archive from '@lucide/svelte/icons/archive';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Download from '@lucide/svelte/icons/download';
@@ -46,8 +47,8 @@
 		destinations: MoveDestination[];
 		/** Role of the folder being viewed, which decides Trash vs. Delete forever and Spam vs. Not spam. */
 		role: FolderRole | null;
-		closeHref: string;
-		hrefFor: (message: MessageSummary) => string;
+		closeHref: ResolvedPathname;
+		hrefFor: (message: MessageSummary) => ResolvedPathname;
 		onaction: (action: 'flag' | 'move', fields: Record<string, string>) => void;
 		/** Answers the message's invitation; resolves to an error message or null. */
 		onrespond: (response: InvitationResponse) => Promise<string | null>;
@@ -68,7 +69,7 @@
 	let threadState = $state<'idle' | 'loading' | 'error'>('idle');
 
 	const compose = (params: Record<string, string>) =>
-		`${resolve('/(app)/compose')}?${new URLSearchParams(params)}`;
+		resolve(`/(app)/compose?${new URLSearchParams(params)}`);
 
 	async function loadThread() {
 		threadState = 'loading';
@@ -272,7 +273,10 @@
 						{#each detail.attachments as attachment (attachment.partId)}
 							<li>
 								<a
-									href="/api/messages/{message.ref}/attachments/{attachment.partId}"
+									href={resolve('/api/messages/[ref]/attachments/[part]', {
+										ref: message.ref,
+										part: attachment.partId
+									})}
 									download={attachment.filename}
 									class="flex max-w-72 items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
 								>

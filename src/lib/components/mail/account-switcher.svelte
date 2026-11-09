@@ -2,6 +2,7 @@
 	import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
 	import AlertTriangle from '@lucide/svelte/icons/triangle-alert';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
@@ -24,7 +25,7 @@
 		/** `all`, or the IDs of the accounts being viewed (see `mail-scope.ts`). */
 		scope: string;
 		/** Where switching to a scope leads. */
-		hrefFor: (scope: string) => string;
+		hrefFor: (scope: string) => ResolvedPathname;
 	} = $props();
 
 	const current = $derived(accounts.find((account) => account.id === singleAccount(scope)) ?? null);

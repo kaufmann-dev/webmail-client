@@ -2,6 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { afterNavigate, goto, invalidate, preloadData } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
 	import { navigating, page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import Archive from '@lucide/svelte/icons/archive';
@@ -274,29 +275,28 @@
 	const shownSummary = $derived(messages.find((m) => m.ref === shownRef));
 	// While narrowed accounts load, links already lead to the narrowed view, so following one does
 	// not cancel the narrowing.
-	const basePath = $derived(
-		resolve('/(app)/mail/[scope]/[...folder]', {
-			scope: narrowedTo ? activeScope : data.scope,
-			folder: data.folder
-		})
-	);
+	const baseParams = $derived({
+		scope: narrowedTo ? activeScope : data.scope,
+		folder: data.folder
+	});
+	const basePath = $derived(resolve('/(app)/mail/[scope]/[...folder]', baseParams));
 	const viewParams = $derived(
 		narrowedTo && target ? target.url.searchParams : page.url.searchParams
 	);
 
-	function urlWith(updates: Record<string, string | null>): string {
+	function urlWith(updates: Record<string, string | null>): ResolvedPathname {
 		const entries = Object.entries({
 			...Object.fromEntries(viewParams),
 			...updates
 		}).filter((entry): entry is [string, string] => entry[1] !== null);
 		const query = new URLSearchParams(entries).toString();
-		return query ? `${basePath}?${query}` : basePath;
+		return query ? resolve(`/(app)/mail/[scope]/[...folder]?${query}`, baseParams) : basePath;
 	}
 
 	/** Drafts open in the editor; other messages open in the reader. */
 	const hrefFor = (message: MessageSummary) =>
 		message.draft
-			? `${resolve('/(app)/compose')}?${new URLSearchParams({ draft: message.ref })}`
+			? resolve(`/(app)/compose?${new URLSearchParams({ draft: message.ref })}`)
 			: urlWith({ m: message.ref });
 	const closeHref = $derived(urlWith({ m: null }));
 
@@ -475,7 +475,7 @@
 		}
 		const current = messages.findIndex((m) => m.ref === shownRef);
 		const compose = (params: Record<string, string>) =>
-			goto(`${resolve('/(app)/compose')}?${new URLSearchParams(params)}`);
+			goto(resolve(`/(app)/compose?${new URLSearchParams(params)}`));
 		if (/^[0-9]$/.test(event.key)) {
 			// 0 shows all accounts; 1 to 9 show the accounts in their Settings order.
 			const index = Number(event.key);

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { flushSync } from 'svelte';
+	import type { ResolvedPathname } from '$app/types';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import Star from '@lucide/svelte/icons/star';
 	import AccountSwatch from '#lib/components/account-swatch.svelte';
@@ -27,7 +28,7 @@
 		showAccount: boolean;
 		/** Sent and Drafts show who a message went to rather than who sent it. */
 		showRecipient: boolean;
-		hrefFor: (message: MessageSummary) => string;
+		hrefFor: (message: MessageSummary) => ResolvedPathname;
 		/** Dragging a selected message drags the whole selection. */
 		ondragstart: (refs: string[]) => void;
 		ondragend: () => void;

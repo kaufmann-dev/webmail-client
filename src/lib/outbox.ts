@@ -66,7 +66,7 @@ export function followSend(
 			closeButton: true,
 			action: {
 				label: 'Edit',
-				onClick: () => goto(`${resolve('/(app)/compose')}?${new URLSearchParams({ unsent: key })}`)
+				onClick: () => goto(resolve(`/(app)/compose?${new URLSearchParams({ unsent: key })}`))
 			}
 		});
 	};

@@ -48,7 +48,7 @@ nodemailer, mailparser, and Vitest.
 
 ## Local Development
 
-Requirements: Node 24 and pnpm 11. For the database, create `webmail` in the local Podman
+Requirements: Node 26 and pnpm 12. For the database, create `webmail` in the local Podman
 PostgreSQL container `postgres-sveltekit`.
 
 ```bash

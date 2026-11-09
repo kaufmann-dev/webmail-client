@@ -202,7 +202,7 @@
 				);
 				// The saved draft replaced the one in the URL; a reload opens the new one. Shallow, so
 				// the editor stays.
-				goto(`${resolve('/(app)/compose')}?${new URLSearchParams({ draft: draftRef })}`, {
+				goto(resolve(`/(app)/compose?${new URLSearchParams({ draft: draftRef })}`), {
 					replace: true,
 					shallow: true
 				});
