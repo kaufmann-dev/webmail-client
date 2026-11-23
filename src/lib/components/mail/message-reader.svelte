@@ -216,19 +216,19 @@
 						{/if}
 					</span>
 					{#if message.to.length}
-						<span class="break-words text-muted-foreground"
-							>To: {message.to.map(formatAddress).join(', ')}</span
-						>
+						<span class="break-words text-muted-foreground">
+							To: {message.to.map(formatAddress).join(', ')}
+						</span>
 					{/if}
 					{#if detail?.cc.length}
-						<span class="break-words text-muted-foreground"
-							>Cc: {detail.cc.map(formatAddress).join(', ')}</span
-						>
+						<span class="break-words text-muted-foreground">
+							Cc: {detail.cc.map(formatAddress).join(', ')}
+						</span>
 					{/if}
 					{#if detail?.bcc.length}
-						<span class="break-words text-muted-foreground"
-							>Bcc: {detail.bcc.map(formatAddress).join(', ')}</span
-						>
+						<span class="break-words text-muted-foreground">
+							Bcc: {detail.bcc.map(formatAddress).join(', ')}
+						</span>
 					{/if}
 				</div>
 				<div class="flex flex-col items-end gap-0.5 text-muted-foreground">
@@ -246,12 +246,12 @@
 		{#if detail}
 			{#if detail.hasRemoteImages && !allowRemote}
 				<div class="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
-					<span class="flex-1"
-						>Remote images are blocked in Spam to keep senders from tracking you.</span
-					>
-					<Button variant="outline" size="sm" onclick={() => (loadRemote = true)}
-						>Load images</Button
-					>
+					<span class="flex-1">
+						Remote images are blocked in Spam to keep senders from tracking you.
+					</span>
+					<Button variant="outline" size="sm" onclick={() => (loadRemote = true)}>
+						Load images
+					</Button>
 				</div>
 			{/if}
 
@@ -282,9 +282,9 @@
 								>
 									<Download class="size-4 shrink-0" />
 									<span class="min-w-0 truncate">{attachment.filename}</span>
-									<span class="shrink-0 text-xs text-muted-foreground"
-										>{fileSize(attachment.size)}</span
-									>
+									<span class="shrink-0 text-xs text-muted-foreground">
+										{fileSize(attachment.size)}
+									</span>
 								</a>
 							</li>
 						{/each}
@@ -305,9 +305,9 @@
 										item.messageId === message.messageId && 'font-medium'
 									]}
 								>
-									<span class="min-w-0 flex-1 truncate"
-										>{senderName(item.from)}: {item.subject}</span
-									>
+									<span class="min-w-0 flex-1 truncate">
+										{senderName(item.from)}: {item.subject}
+									</span>
 									<time datetime={item.date} class="shrink-0 text-xs text-muted-foreground">
 										{longDate(item.date)}
 									</time>

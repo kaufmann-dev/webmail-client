@@ -727,9 +727,9 @@
 							aria-pressed={allStarred}
 							onclick={() => act('flag', selectedRefs, { flagged: String(!allStarred) })}
 						>
-							<Star class={allStarred ? 'fill-current' : ''} /><span class="sr-only"
-								>{allStarred ? 'Unstar' : 'Star'}</span
-							>
+							<Star class={allStarred ? 'fill-current' : ''} /><span class="sr-only">
+								{allStarred ? 'Unstar' : 'Star'}
+							</span>
 						</TooltipButton>
 						{#if role !== 'archive'}
 							<TooltipButton
@@ -795,8 +795,10 @@
 									activeFilter === filter
 										? 'bg-selected font-medium text-selected-foreground'
 										: 'text-muted-foreground hover:text-foreground'
-								]}>{filter}</a
+								]}
 							>
+								{filter}
+							</a>
 						{/each}
 					</nav>
 				{/if}
@@ -920,8 +922,10 @@
 					const refs = confirmDelete ?? [];
 					confirmDelete = null;
 					act('delete', refs);
-				}}>Delete forever</AlertDialog.Action
+				}}
 			>
+				Delete forever
+			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

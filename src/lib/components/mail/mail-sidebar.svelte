@@ -302,8 +302,10 @@
 				<a
 					href={resolve('/(app)/settings/accounts')}
 					class="text-foreground underline underline-offset-2"
-					onclick={onnavigate}>Check the account</a
-				>.
+					onclick={onnavigate}
+				>
+					Check the account
+				</a>.
 			</p>
 		{/if}
 	{:else}

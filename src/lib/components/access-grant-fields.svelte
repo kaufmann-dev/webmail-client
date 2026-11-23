@@ -72,9 +72,9 @@
 							name="attachments:{account.id}"
 							checked={grant?.allowAttachments ?? true}
 						/>
-						<label for="{id}-attachments" class="text-sm text-muted-foreground"
-							>Allow attachments</label
-						>
+						<label for="{id}-attachments" class="text-sm text-muted-foreground">
+							Allow attachments
+						</label>
 					</div>
 				</div>
 			{/if}

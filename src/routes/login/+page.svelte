@@ -38,9 +38,9 @@
 	{#if data.failed || error}
 		<Alert.Root variant="destructive">
 			<Alert.Title>Sign-in failed</Alert.Title>
-			<Alert.Description class="wrap-anywhere"
-				>{error ?? 'Pocket ID did not complete the sign-in. Try again.'}</Alert.Description
-			>
+			<Alert.Description class="wrap-anywhere">
+				{error ?? 'Pocket ID did not complete the sign-in. Try again.'}
+			</Alert.Description>
 		</Alert.Root>
 	{/if}
 	<Button size="lg" onclick={signIn} disabled={pending}>
@@ -54,11 +54,15 @@
 	<nav aria-label="Legal" class="flex gap-4 text-sm">
 		<a
 			href="https://legal.kaufmann.dev/imprint?site=mail.kaufmann.dev"
-			class="text-muted-foreground hover:text-foreground">Imprint</a
+			class="text-muted-foreground hover:text-foreground"
 		>
+			Imprint
+		</a>
 		<a
 			href="https://legal.kaufmann.dev/privacy?site=mail.kaufmann.dev"
-			class="text-muted-foreground hover:text-foreground">Privacy</a
+			class="text-muted-foreground hover:text-foreground"
 		>
+			Privacy
+		</a>
 	</nav>
 </main>

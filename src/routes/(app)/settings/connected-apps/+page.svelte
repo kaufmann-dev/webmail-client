@@ -50,9 +50,9 @@
 			<dt class="font-medium">Claude Code</dt>
 			<dd class="flex flex-col gap-2">
 				<CopyField value={claudeCode} label="Claude Code command" />
-				<span class="text-muted-foreground"
-					>Then run <code>/mcp</code> and choose Authenticate.</span
-				>
+				<span class="text-muted-foreground">
+					Then run <code>/mcp</code> and choose Authenticate.
+				</span>
 			</dd>
 		</div>
 		<div class="flex flex-col gap-2">
@@ -99,9 +99,9 @@
 						: 'No accounts'}
 				</span>
 				<span class="flex-1"></span>
-				<span class="text-xs text-muted-foreground"
-					>Authorized {longDate.format(app.grantedAt)}</span
-				>
+				<span class="text-xs text-muted-foreground">
+					Authorized {longDate.format(app.grantedAt)}
+				</span>
 				<ChevronDown
 					class="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
 					aria-hidden="true"
@@ -165,8 +165,10 @@
 				onclick={() => {
 					if (revoking) revoke(revoking.clientId);
 					revoking = null;
-				}}>Revoke</AlertDialog.Action
+				}}
 			>
+				Revoke
+			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

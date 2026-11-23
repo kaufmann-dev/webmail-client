@@ -64,9 +64,9 @@
 				<span class="break-words text-muted-foreground">{invitation.location}</span>
 			{/if}
 			{#if invitation.organizer}
-				<span class="break-words text-muted-foreground"
-					>Organizer: {formatAddress(invitation.organizer)}</span
-				>
+				<span class="break-words text-muted-foreground">
+					Organizer: {formatAddress(invitation.organizer)}
+				</span>
 			{/if}
 		</div>
 	</div>
@@ -84,8 +84,10 @@
 					aria-pressed={chosen === response}
 					disabled={sending}
 					tooltip="Send “{LABELS[response]}” to the organizer"
-					onclick={() => respond(response)}>{LABELS[response]}</TooltipButton
+					onclick={() => respond(response)}
 				>
+					{LABELS[response]}
+				</TooltipButton>
 			{/each}
 		</div>
 	{:else if invitation.method === 'cancel'}

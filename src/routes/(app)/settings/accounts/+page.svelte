@@ -131,8 +131,10 @@
 							href="/accounts/microsoft/connect?email={encodeURIComponent(account.email)}"
 							size="sm"
 							variant="outline"
-							data-sveltekit-reload>Reconnect</Button
+							data-sveltekit-reload
 						>
+							Reconnect
+						</Button>
 					{/if}
 				</div>
 			{/if}
@@ -265,8 +267,10 @@
 				onclick={() => {
 					if (removing) removeAccount(removing.id);
 					removing = null;
-				}}>Remove</AlertDialog.Action
+				}}
 			>
+				Remove
+			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

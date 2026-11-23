@@ -538,9 +538,9 @@
 						{#each carried as attachment (attachment.partId)}
 							<li class="flex max-w-72 items-center gap-2 rounded-md border px-2 py-1 text-sm">
 								<span class="min-w-0 truncate">{attachment.filename}</span>
-								<span class="shrink-0 text-xs text-muted-foreground"
-									>{fileSize(attachment.size)}</span
-								>
+								<span class="shrink-0 text-xs text-muted-foreground">
+									{fileSize(attachment.size)}
+								</span>
 								<button
 									type="button"
 									class="shrink-0"
@@ -548,8 +548,10 @@
 									onclick={() => {
 										carried = carried.filter((a) => a !== attachment);
 										dirty = true;
-									}}><X class="size-4" /></button
+									}}
 								>
+									<X class="size-4" />
+								</button>
 							</li>
 						{/each}
 						{#each files as file, index (index)}
@@ -561,8 +563,9 @@
 									class="shrink-0"
 									aria-label="Remove {file.name}"
 									onclick={() => (files = files.filter((_, i) => i !== index))}
-									><X class="size-4" /></button
 								>
+									<X class="size-4" />
+								</button>
 							</li>
 						{/each}
 					</ul>
@@ -616,9 +619,9 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>Discard this draft?</AlertDialog.Title>
-			<AlertDialog.Description
-				>The saved draft is deleted from the Drafts folder.</AlertDialog.Description
-			>
+			<AlertDialog.Description>
+				The saved draft is deleted from the Drafts folder.
+			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Keep</AlertDialog.Cancel>
@@ -627,8 +630,10 @@
 				onclick={() => {
 					confirmDiscard = false;
 					form?.requestSubmit(discardButton ?? undefined);
-				}}>Discard</AlertDialog.Action
+				}}
 			>
+				Discard
+			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

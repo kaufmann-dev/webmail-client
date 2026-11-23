@@ -179,8 +179,8 @@
 										unread ? 'font-medium' : 'text-muted-foreground'
 									]}
 								>
-									{#if message.draft}<span class="text-destructive"
-											>Draft ·
+									{#if message.draft}<span class="text-destructive">
+											Draft ·
 										</span>{/if}{message.subject || '(no subject)'}
 								</span>
 								{#if showAccount && account}

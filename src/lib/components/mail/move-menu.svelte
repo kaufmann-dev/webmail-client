@@ -27,9 +27,9 @@
 		<DropdownMenu.Content align="end" class="max-h-80 max-w-72 overflow-y-auto">
 			{#each destinations as destination (destination.key)}
 				<DropdownMenu.Item onSelect={() => onmove(destination.key)}>
-					<span class="truncate"
-						>{destination.role ? FOLDER_ROLE_LABELS[destination.role] : destination.key}</span
-					>
+					<span class="truncate">
+						{destination.role ? FOLDER_ROLE_LABELS[destination.role] : destination.key}
+					</span>
 				</DropdownMenu.Item>
 			{/each}
 		</DropdownMenu.Content>

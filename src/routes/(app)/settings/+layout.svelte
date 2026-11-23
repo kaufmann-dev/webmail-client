@@ -23,8 +23,10 @@
 						active
 							? 'border-primary font-medium'
 							: 'border-transparent text-muted-foreground hover:text-foreground'
-					]}>{tab.label}</a
+					]}
 				>
+					{tab.label}
+				</a>
 			{/each}
 		</nav>
 		{@render children()}

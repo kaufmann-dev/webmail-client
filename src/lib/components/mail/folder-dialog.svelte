@@ -141,8 +141,10 @@
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 			<AlertDialog.Action
 				class="bg-destructive text-white hover:bg-destructive/90"
-				onclick={() => request && onsubmit(request, '')}>Delete</AlertDialog.Action
+				onclick={() => request && onsubmit(request, '')}
 			>
+				Delete
+			</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
