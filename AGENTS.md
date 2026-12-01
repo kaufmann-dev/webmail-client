@@ -14,9 +14,16 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
 
 - Generate migrations with Drizzle Kit only; they live in `drizzle/` and run in the server `init`
   hook. `drizzle-kit generate` needs `DATABASE_URL` set (any value) because of `drizzle.config.ts`.
+- Use Node 26 and pnpm 12. Better Auth tables live in `src/lib/server/db/auth-schema.ts`, the app's
+  own tables in `src/lib/server/db/schema.ts`.
 - Local Postgres is the Podman container `postgres-sveltekit` (database `webmail`). Use `podman`, not
   `docker`.
 - Vitest requires an assertion in every test (`expect.requireAssertions`).
+- Keep sign-in settings, environment variables, and Coolify settings together in the single
+  `## Coolify Deployment` README section. Keep the README short and user-facing; implementation
+  details belong in this file.
+- Coolify builds with Railpack from `engines.node`, `packageManager`, and the `start` script; no
+  `railpack.json` is needed.
 
 ## SvelteKit 3 Conventions
 
@@ -112,7 +119,8 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   - `conversations.ts`: groups a listed page by conversation (the provider's conversation ID where
     there is one, else Message-ID / In-Reply-To / References). The other members come from
     `conversationMembers` in `messages.ts`, which searches the same sources as `getThread`, so
-    counts and `last_from_me` agree with `get_thread`.
+    counts and `last_from_me` agree with `get_thread`: every folder but Trash and Spam on Gmail and
+    Exchange, elsewhere Inbox, Sent, and Archive.
   - `threading.ts`: pure reply and forward header logic, the HTML quote and forward block, and
     `composeBody` (text, `wm-signature` block, `wm-quote` block).
   - `invitations.ts`: pure calendar invitation parsing, iMIP replies, and meeting requests
@@ -161,6 +169,13 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
 ## Auth and MCP
 
 - Construct `auth` only through `initAuth()` in the server `init` hook, after migrations.
+- App sessions last seven days and are never extended; logout also ends the Pocket ID session. The
+  Pocket ID client's allowed users or groups are the only admission control.
+- MCP access tokens are 15-minute JWTs bound to `/mcp` with rotating refresh tokens. Access
+  changes apply on the app's next request; revoking an app deletes its consent, grants, and refresh
+  tokens. Clients register through Client ID Metadata Documents or Dynamic Client Registration, with PKCE (S256).
+  Discovery is at `/.well-known/oauth-protected-resource/mcp` and
+  `/.well-known/oauth-authorization-server/api/auth`.
 - `src/lib/server/csrf.ts` replaces SvelteKit's CSRF check, minus `/api/auth/*` and
   `/mcp/uploads/*`. `hooks.server.ts` routes `/.well-known/*` to Better Auth.
 - The MCP endpoint (`src/routes/mcp/+server.ts`) requires the single OAuth scope `mail`. Per-account
@@ -170,7 +185,10 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   the received date `MessageSummary.date`), and `allow_attachments`.
 - Every MCP tool in `src/lib/server/mcp/tools.ts` checks access in `access.ts` before touching mail,
   so the limits hold for IMAP and Exchange alike:
-  - Account-level tools call `access.require` with their level.
+  - Account-level tools call `access.require` with their level. `read`: listing, searching, and
+    reading mail, attachments, calendar events, and meeting times. `organize`: `update_messages`,
+    folder tools, upload links, and drafts. `send`: sending anything, `send_draft`,
+    `respond_to_invitation`, and changing or canceling meetings.
   - Tools that use an existing message go through `access.requireMessage` (level, attachment rule
     with `attachments: true`, then the time window on the cached `getMessage`); bulk actions go
     through `access.requireMessages`, which checks dates with `receivedDates` without reading.
@@ -202,9 +220,11 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   WebP; other image types are offered for download. Exchange attachment IDs are checked against the
   message's own attachments and embedded images, so a part ID cannot reach a message outside the
   time window. The links (`mcp/transfers.ts`, routes
-  `/mcp/files/[token]` and `/mcp/uploads/[token]`) live in memory only, are authenticated by their
-  token alone, and are bound to the user and OAuth client; downloads check access again when
+  `/mcp/files/[token]` and `/mcp/uploads/[token]`) live in memory only (downloads 15 minutes, uploads
+  one hour and 25 MB), are authenticated by their token alone, and are bound to the user and OAuth client; downloads check access again when
   fetched.
+- Bodies from AI clients are plain text and go out as HTML with the account's signature.
+  `compose_new_message` rejects subjects that look like replies.
 - Sending tools default to `mode: 'draft'`, except `respond_to_invitation` (a saved draft would
   lose its calendar part), `update_meeting`, and `cancel_meeting`, which always send.
 
