@@ -270,5 +270,8 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   already lead to the narrowed view. The window's focus refreshes the list, except when focus
   comes back from the message frame. The refresh button in the list header does the same on demand
   (`mail:list` and `mail:counts`) and shows a spinner until the first stage arrives.
+- In the Unread and Starred filters, a message that stops matching (read, unstarred) stays listed
+  while it is open and leaves once another message opens or the reader closes (`matchesFilter`);
+  refreshes keep the open one (`refreshedMessages`' `open`).
 - Every `overflow-y-auto` scroll area is also `relative`. Otherwise `sr-only` labels inside it
   (absolutely positioned) are placed against the page and stretch it past the `h-dvh` shell.

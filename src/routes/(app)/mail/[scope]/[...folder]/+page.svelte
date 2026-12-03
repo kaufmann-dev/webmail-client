@@ -46,7 +46,7 @@
 		type MessagePage,
 		type MessageSummary
 	} from '#lib/mail-types.js';
-	import { keptMailboxes, refreshedMessages } from '#lib/list-refresh.js';
+	import { keptMailboxes, matchesFilter, refreshedMessages } from '#lib/list-refresh.js';
 	import { mailActions, type Change, type Flags } from '#lib/mail-actions.svelte.js';
 	import { canMoveTo, moveDestinations, type MoveDestination } from '#lib/move-targets.js';
 	import { leavingDrafts } from '#lib/outbox.js';
@@ -121,6 +121,11 @@
 	// The selection survives refreshes of the same list and resets in another folder, filter, or search.
 	const listKey = $derived(JSON.stringify([data.scope, data.folder, data.filter, data.query]));
 
+	const openRef = $derived(page.url.searchParams.get('m'));
+	// A message being put away disappears before the navigation that closes it finishes.
+	let closing = $state<string | null>(null);
+	const shownRef = $derived(openRef === closing ? null : openRef);
+
 	// The list shown last (after changes), for new lists of the same view; see `refreshedMessages`.
 	// Plain, so updating them triggers nothing.
 	let shownKey = '';
@@ -146,8 +151,10 @@
 			return { messages: list.messages, cursor: list.nextCursor, waiting: list.pending };
 		}
 		const keepBelow = extended && list.nextCursor !== null;
+		// A filtered view keeps the open message while it is read, though it no longer matches.
+		const open = untrack(() => (data.filter === 'all' ? null : openRef));
 		return {
-			messages: refreshedMessages(list, shownMessages, extended),
+			messages: refreshedMessages(list, shownMessages, extended, open),
 			cursor: keepBelow ? shownCursor : list.nextCursor,
 			waiting: list.pending.filter((id) => shownWaiting.includes(id))
 		};
@@ -262,7 +269,9 @@
 		const gone = new Set(applied.flatMap((c) => [...c.removed]));
 		const shown = loaded
 			.filter((m) => !gone.has(m.ref) && !leavingDrafts.has(m.ref) && shownAccount(m.accountId))
-			.map((m) => withFlags(m, applied));
+			.map((m) => withFlags(m, applied))
+			// Messages that stop matching the filter (read in Unread) leave once they are not open.
+			.filter((m) => m.ref === shownRef || matchesFilter(m, data.filter));
 		if (shownKey !== listKey) extended = false;
 		shownKey = listKey;
 		shownMessages = shown;
@@ -282,10 +291,6 @@
 		return counts;
 	});
 
-	const openRef = $derived(page.url.searchParams.get('m'));
-	// A message being put away disappears before the navigation that closes it finishes.
-	let closing = $state<string | null>(null);
-	const shownRef = $derived(openRef === closing ? null : openRef);
 	const shownSummary = $derived(messages.find((m) => m.ref === shownRef));
 	// While narrowed accounts load, links already lead to the narrowed view, so following one does
 	// not cancel the narrowing.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptMailboxes, refreshedMessages } from './list-refresh';
+import { keptMailboxes, matchesFilter, refreshedMessages } from './list-refresh';
 import type { MessagePage, MessageSummary } from './mail-types';
 
 function msg(accountId: string, id: number, date: string): MessageSummary {
@@ -33,24 +33,59 @@ describe('refreshedMessages', () => {
 
 	it('keeps the shown messages of accounts still loading', () => {
 		const next = page([msg('a', 4, '2026-10-06'), msg('a', 3, '2026-10-05')], ['s']);
-		expect(refreshedMessages(next, shown, false).map((m) => m.ref)).toEqual(['a:4', 'a:3', 's:9']);
+		expect(refreshedMessages(next, shown, false, null).map((m) => m.ref)).toEqual([
+			'a:4',
+			'a:3',
+			's:9'
+		]);
 	});
 
 	it('takes the new page alone when every account answered', () => {
 		const next = page([msg('a', 3, '2026-10-05'), msg('s', 9, '2026-10-04')]);
-		expect(refreshedMessages(next, shown, false)).toBe(next.messages);
+		expect(refreshedMessages(next, shown, false, null)).toBe(next.messages);
 	});
 
 	it('keeps the pages below the new first page after "Load more"', () => {
 		const next = page([msg('a', 4, '2026-10-06'), msg('s', 9, '2026-10-04')]);
-		expect(refreshedMessages(next, shown, true).map((m) => m.ref)).toEqual([
+		expect(refreshedMessages(next, shown, true, null).map((m) => m.ref)).toEqual([
 			'a:4',
 			's:9',
 			'a:2',
 			'a:1'
 		]);
 		// Messages newer than the page's last one that it lacks are gone; nothing below when it is all.
-		expect(refreshedMessages(page(next.messages, [], false), shown, true)).toBe(next.messages);
+		expect(refreshedMessages(page(next.messages, [], false), shown, true, null)).toBe(
+			next.messages
+		);
+	});
+
+	it('keeps the open message when the new page leaves it out', () => {
+		const next = page([msg('a', 4, '2026-10-06'), msg('a', 1, '2026-10-01')]);
+		expect(refreshedMessages(next, shown, false, 'a:2').map((m) => m.ref)).toEqual([
+			'a:4',
+			'a:2',
+			'a:1'
+		]);
+	});
+});
+
+describe('matchesFilter', () => {
+	const read = msg('a', 1, '2026-10-01');
+	const unread = { ...read, unread: true };
+	const starred = { ...read, starred: true };
+
+	it('matches every message without a filter', () => {
+		expect(matchesFilter(read, 'all')).toBe(true);
+	});
+
+	it('matches unread messages in Unread', () => {
+		expect(matchesFilter(unread, 'unread')).toBe(true);
+		expect(matchesFilter(read, 'unread')).toBe(false);
+	});
+
+	it('matches starred messages in Starred', () => {
+		expect(matchesFilter(starred, 'starred')).toBe(true);
+		expect(matchesFilter(unread, 'starred')).toBe(false);
 	});
 });
 
