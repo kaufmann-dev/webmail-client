@@ -71,7 +71,9 @@ blockquote{margin:0 0 0 .5em;padding-left:.75em;border-left:2px solid #ccc}`;
 				root.scrollWidth > root.clientWidth
 					? frame.contentWindow!.innerHeight - root.clientHeight
 					: 0;
-			frame.style.height = `${Math.ceil(root.getBoundingClientRect().height + border) + scrollbar}px`;
+			const height = `${Math.ceil(root.getBoundingClientRect().height + border) + scrollbar}px`;
+			frame.style.height = height;
+			frame.style.setProperty('--body-height', height);
 		};
 		observer?.disconnect();
 		observer = new ResizeObserver(resize);
@@ -83,13 +85,17 @@ blockquote{margin:0 0 0 .5em;padding-left:.75em;border-left:2px solid #ccc}`;
 
 <!-- `scheme-light`: the message is always on white. It also keeps theme changes out of the frame,
      which Chromium would otherwise leave unscrollable when the theme changes while an open menu
-     sets `pointer-events: none` on the body. -->
+     sets `pointer-events: none` on the body.
+     Below `lg` the frame keeps its full content height (`shrink-0`) so phones scroll header, body,
+     attachments, and conversation as one pane without nested vertical scrollbars. At `lg` and up it
+     shrinks into the reading pane and scrolls internally, floored at `min(22rem, 60dvh)` (capped by
+     `--body-height` so short messages gain no blank space). -->
 <iframe
 	title="Message content"
 	sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
 	{srcdoc}
 	onload={fit}
-	class="block min-h-24 w-full rounded-lg border bg-white scheme-light"
+	class="block min-h-24 w-full shrink-0 rounded-lg border bg-white scheme-light lg:min-h-[clamp(6rem,var(--body-height,6rem),min(22rem,60dvh))] lg:shrink"
 ></iframe>
 
 {#if viewing}
