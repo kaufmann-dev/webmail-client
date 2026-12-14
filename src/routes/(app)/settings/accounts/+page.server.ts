@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isMailFont } from '#lib/html.js';
-import { ACCOUNT_COLORS } from '#lib/mail-types.js';
+import { ACCOUNT_COLORS, EXCHANGE_TRANSPORTS } from '#lib/mail-types.js';
 import {
 	deleteAccount,
 	EXCHANGE_SERVER_PATTERN,
@@ -38,6 +38,7 @@ const connectionSchema = z.discriminatedUnion('provider', [
 	z.object({
 		id: z.string().min(1),
 		provider: z.literal('exchange'),
+		transport: z.enum(EXCHANGE_TRANSPORTS).default('ews'),
 		server: z.string().trim().toLowerCase().max(255).regex(EXCHANGE_SERVER_PATTERN),
 		username: z.string().trim().max(200).default(''),
 		password: z.string().max(500).default('')
@@ -95,7 +96,11 @@ export const actions: Actions = {
 				password: input.password || undefined,
 				exchange:
 					input.provider === 'exchange'
-						? { server: input.server, username: input.username || null }
+						? {
+								server: input.server,
+								username: input.username || null,
+								transport: input.transport
+							}
 						: undefined
 			})
 		);

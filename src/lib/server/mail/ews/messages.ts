@@ -10,6 +10,7 @@ import { sanitizeEmailHtml, textToHtml } from '../render';
 import type { MailAccount } from '../types';
 import { check, ewsCall, failed } from './client';
 import { ewsFolders, folderIdOf } from './folders';
+import { fetchOwaFileAttachment } from './owa';
 import {
 	attachmentFileName,
 	attachmentIdOf,
@@ -145,13 +146,25 @@ interface AttachmentNode {
 async function getAttachmentNodes(account: MailAccount, ids: string[]): Promise<AttachmentNode[]> {
 	if (!ids.length) return [];
 	const messages = await ewsCall(account, request.getAttachments(ids));
-	return messages.map((message) => {
+	const nodes = messages.map((message) => {
 		const attachments = child(check(message), 'Attachments');
 		const file = child(attachments, 'FileAttachment');
 		const node = file ?? child(attachments, 'ItemAttachment');
 		if (!node) throw new MailError('Attachment not found.', 404);
 		return { node, item: !file };
 	});
+	if (account.exchangeTransport === 'owa') {
+		await Promise.all(
+			nodes.map(async (entry, index) => {
+				if (!entry.item && !text(entry.node.Content)) {
+					entry.node.Content = (await fetchOwaFileAttachment(account, ids[index])).toString(
+						'base64'
+					);
+				}
+			})
+		);
+	}
+	return nodes;
 }
 
 /** The content of a file attachment, or the MIME source of an attached item. */
@@ -316,7 +329,7 @@ async function itemTypes(account: MailAccount, ids: string[]): Promise<(string |
 async function updateItems(
 	account: MailAccount,
 	ids: string[],
-	fields: (type: string) => string[]
+	fields: (type: string) => request.ItemFieldChange[]
 ): Promise<void> {
 	const types = await itemTypes(account, ids);
 	const updates = ids.flatMap((id, index) => {

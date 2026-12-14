@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { EXCHANGE_TRANSPORTS } from '#lib/mail-types.js';
 import { createPasswordAccount, EXCHANGE_SERVER_PATTERN } from '#lib/server/mail/accounts.js';
 import { microsoftConfigured } from '#lib/server/env.js';
 import { MailError } from '#lib/server/mail/errors.js';
@@ -21,6 +22,7 @@ const schema = z.discriminatedUnion('provider', [
 	z.object({
 		provider: z.literal('exchange'),
 		...common,
+		transport: z.enum(EXCHANGE_TRANSPORTS).default('ews'),
 		// A host name (optionally with a port), without scheme or path.
 		server: z.string().trim().toLowerCase().max(255).regex(EXCHANGE_SERVER_PATTERN),
 		username: z.string().trim().max(200).default('')
@@ -35,6 +37,7 @@ export const actions: Actions = {
 			provider: String(form.provider ?? ''),
 			email: String(form.email ?? ''),
 			displayName: String(form.displayName ?? ''),
+			transport: String(form.transport ?? 'ews'),
 			server: String(form.server ?? ''),
 			username: String(form.username ?? '')
 		};
@@ -54,7 +57,11 @@ export const actions: Actions = {
 				password: input.password,
 				exchange:
 					input.provider === 'exchange'
-						? { server: input.server, username: input.username || null }
+						? {
+								server: input.server,
+								username: input.username || null,
+								transport: input.transport
+							}
 						: undefined
 			});
 		} catch (error) {

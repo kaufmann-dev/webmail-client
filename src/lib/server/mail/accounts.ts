@@ -8,6 +8,7 @@ import {
 	type AccountConnection,
 	type AccountDetails,
 	type AccountSummary,
+	type ExchangeTransport,
 	type Provider
 } from '../../mail-types';
 import {
@@ -20,6 +21,7 @@ import {
 import { errorMessage, MailAuthError, MailError } from './errors';
 import * as ews from './ews/client';
 import { forgetResolvedAddresses } from './ews/messages';
+import { forgetOwaSession } from './ews/owa';
 import { invalidateFolders } from './folders';
 import { signatureOrNull } from './html-body';
 import { createImapClient, dropClient } from './imap';
@@ -44,13 +46,25 @@ export function toSummary(account: MailAccount): AccountSummary {
 	};
 }
 
+export function exchangeTransportOf(
+	account: Pick<MailAccount, 'exchangeTransport'>
+): ExchangeTransport {
+	return account.exchangeTransport === 'owa' ? 'owa' : 'ews';
+}
+
 function connectionDetails(account: MailAccount): AccountConnection {
 	if (account.provider === 'exchange') {
+		const transport = exchangeTransportOf(account);
 		const server = account.server ?? '';
 		return {
-			protocol: 'ews',
+			protocol: 'exchange',
+			transport,
 			server,
-			endpoint: server ? `https://${server}/EWS/Exchange.asmx` : '',
+			endpoint: server
+				? transport === 'owa'
+					? `https://${server}/owa/service.svc`
+					: `https://${server}/EWS/Exchange.asmx`
+				: '',
 			username: account.username
 		};
 	}
@@ -120,13 +134,14 @@ async function testImapConnection(provider: ImapProvider, auth: MailAuth): Promi
 	}
 }
 
-/** Exchange only: where and as whom to sign in. */
+/** Exchange only: where, how, and as whom to sign in. */
 export interface ExchangeSettings {
 	server: string;
 	username: string | null;
+	transport?: ExchangeTransport;
 }
 
-/** Signs in with the given credentials (Exchange Web Services for Exchange, else IMAP and SMTP). */
+/** Signs in with the given credentials (Exchange EWS/OWA for Exchange, else IMAP and SMTP). */
 export async function testConnection(
 	provider: Provider,
 	auth: MailAuth,
@@ -137,7 +152,8 @@ export async function testConnection(
 	await ews.testConnection({
 		server: exchange.server,
 		user: exchange.username ?? auth.user,
-		pass: auth.pass
+		pass: auth.pass,
+		transport: exchange.transport ?? 'ews'
 	});
 }
 
@@ -177,6 +193,7 @@ export async function createPasswordAccount(
 				secret: sealSecret(input.password),
 				server: exchange?.server ?? null,
 				username: exchange?.username ?? null,
+				exchangeTransport: exchange ? (exchange.transport ?? 'ews') : null,
 				...placement
 			})
 			.returning();
@@ -271,16 +288,27 @@ export async function updateAccountConnection(
 		const server = input.exchange?.server ?? account.server;
 		if (!server) throw new MailError('Enter the Exchange server.', 400);
 		const username = input.exchange ? input.exchange.username : account.username;
+		const transport = input.exchange?.transport ?? exchangeTransportOf(account);
 		const password = input.password || openSecret(account);
-		await testConnection('exchange', { user: account.email, pass: password }, { server, username });
+		await testConnection(
+			'exchange',
+			{ user: account.email, pass: password },
+			{ server, username, transport }
+		);
 		const changes: Partial<MailAccount> = {
 			server,
 			username,
+			exchangeTransport: transport,
 			lastError: null
 		};
 		if (input.password) changes.secret = sealSecret(input.password);
 		await db.update(mailAccount).set(changes).where(eq(mailAccount.id, account.id));
-		if (server !== account.server || username !== account.username) {
+		forgetOwaSession(account.id);
+		if (
+			server !== account.server ||
+			username !== account.username ||
+			transport !== exchangeTransportOf(account)
+		) {
 			invalidateFolders(account.id);
 			forgetResolvedAddresses(account.id);
 		}
@@ -300,6 +328,7 @@ export async function deleteAccount(userId: string, accountId: string): Promise<
 	await db.delete(mailAccount).where(eq(mailAccount.id, account.id));
 	dropClient(account.id);
 	forgetAccessToken(account.id);
+	forgetOwaSession(account.id);
 	invalidateFolders(account.id);
 	forgetResolvedAddresses(account.id);
 }

@@ -4,8 +4,14 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { NativeSelect, NativeSelectOption } from '#lib/components/ui/native-select/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
-	import { PROVIDER_LABELS, type Provider } from '#lib/mail-types.js';
+	import {
+		EXCHANGE_TRANSPORTS,
+		EXCHANGE_TRANSPORT_LABELS,
+		PROVIDER_LABELS,
+		type Provider
+	} from '#lib/mail-types.js';
 
 	let { data, form } = $props();
 
@@ -21,7 +27,7 @@
 		microsoft:
 			'Sign in with Microsoft. Your organization may require an administrator to approve this app.',
 		exchange:
-			"Your organization's Exchange server (Outlook on the web). Uses Exchange Web Services with your user name and password."
+			"Your organization's Exchange server (Outlook on the web). Connects via EWS or OWA with your user name and password."
 	};
 </script>
 
@@ -109,6 +115,24 @@
 				/>
 			</div>
 			{#if provider === 'exchange'}
+				<div class="grid gap-1.5">
+					<Label for="transport">Protocol</Label>
+					<NativeSelect
+						id="transport"
+						name="transport"
+						value={form?.transport ?? 'ews'}
+						class="w-72 max-w-full"
+					>
+						{#each EXCHANGE_TRANSPORTS as option (option)}
+							<NativeSelectOption value={option}>
+								{EXCHANGE_TRANSPORT_LABELS[option]}
+							</NativeSelectOption>
+						{/each}
+					</NativeSelect>
+					<p class="text-sm text-muted-foreground">
+						Use OWA if your organization blocks /EWS/Exchange.asmx.
+					</p>
+				</div>
 				<div class="grid gap-1.5">
 					<Label for="server">Server</Label>
 					<Input

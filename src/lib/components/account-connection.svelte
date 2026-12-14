@@ -6,8 +6,14 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { NativeSelect, NativeSelectOption } from '#lib/components/ui/native-select/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
-	import type { AccountDetails } from '#lib/mail-types.js';
+	import {
+		EXCHANGE_TRANSPORTS,
+		EXCHANGE_TRANSPORT_LABELS,
+		type AccountDetails,
+		type ExchangeTransport
+	} from '#lib/mail-types.js';
 
 	let {
 		account,
@@ -25,10 +31,14 @@
 
 	let saving = $state(false);
 	// svelte-ignore state_referenced_locally
-	let server = $state(account.connection.protocol === 'ews' ? account.connection.server : '');
+	let transport = $state<ExchangeTransport>(
+		account.connection.protocol === 'exchange' ? account.connection.transport : 'ews'
+	);
+	// svelte-ignore state_referenced_locally
+	let server = $state(account.connection.protocol === 'exchange' ? account.connection.server : '');
 	// svelte-ignore state_referenced_locally
 	let username = $state(
-		account.connection.protocol === 'ews' ? (account.connection.username ?? '') : ''
+		account.connection.protocol === 'exchange' ? (account.connection.username ?? '') : ''
 	);
 	let password = $state('');
 </script>
@@ -45,13 +55,15 @@
 	</summary>
 	<div class="flex flex-col gap-4 p-3 pt-2">
 		<dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm sm:gap-x-6">
-			{#if account.connection.protocol === 'ews'}
+			{#if account.connection.protocol === 'exchange'}
 				<dt class="text-muted-foreground">Protocol</dt>
-				<dd class="min-w-0">Exchange Web Services</dd>
+				<dd class="min-w-0">{EXCHANGE_TRANSPORT_LABELS[account.connection.transport]}</dd>
 				<dt class="text-muted-foreground">Endpoint</dt>
 				<dd class="min-w-0 font-mono wrap-anywhere">{account.connection.endpoint}</dd>
 				<dt class="text-muted-foreground">Authentication</dt>
-				<dd class="min-w-0">Basic (HTTPS)</dd>
+				<dd class="min-w-0">
+					{account.connection.transport === 'owa' ? 'Forms sign-in (HTTPS)' : 'Basic (HTTPS)'}
+				</dd>
 			{:else}
 				<dt class="text-muted-foreground">Protocol</dt>
 				<dd class="min-w-0">IMAP / SMTP</dd>
@@ -103,7 +115,8 @@
 								if (result.type === 'success') {
 									await tick();
 									password = '';
-									if (account.connection.protocol === 'ews') {
+									if (account.connection.protocol === 'exchange') {
+										transport = account.connection.transport;
 										server = account.connection.server;
 										username = account.connection.username ?? '';
 									}
@@ -117,7 +130,22 @@
 				>
 					<input type="hidden" name="id" value={account.id} />
 					<input type="hidden" name="provider" value={account.provider} />
-					{#if account.connection.protocol === 'ews'}
+					{#if account.connection.protocol === 'exchange'}
+						<div class="grid gap-1.5">
+							<Label for="transport-{account.id}">Protocol</Label>
+							<NativeSelect
+								id="transport-{account.id}"
+								name="transport"
+								bind:value={transport}
+								class="w-72 max-w-full"
+							>
+								{#each EXCHANGE_TRANSPORTS as option (option)}
+									<NativeSelectOption value={option}>
+										{EXCHANGE_TRANSPORT_LABELS[option]}
+									</NativeSelectOption>
+								{/each}
+							</NativeSelect>
+						</div>
 						<div class="grid gap-4 sm:grid-cols-2">
 							<div class="grid gap-1.5 self-start">
 								<Label for="server-{account.id}">Server</Label>
@@ -154,9 +182,9 @@
 							name="password"
 							type="password"
 							bind:value={password}
-							required={account.connection.protocol !== 'ews'}
+							required={account.connection.protocol !== 'exchange'}
 							autocomplete="new-password"
-							placeholder={account.connection.protocol === 'ews'
+							placeholder={account.connection.protocol === 'exchange'
 								? 'Leave empty to keep the current one'
 								: account.provider === 'gmail'
 									? 'Enter a new app password'

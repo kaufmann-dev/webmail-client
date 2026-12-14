@@ -64,6 +64,13 @@
       "when": 1793615568674,
       "tag": "0008_concerned_roland_deschain",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797248959681,
+      "tag": "0009_lowly_scarecrow",
+      "breakpoints": true
     }
   ]
 }

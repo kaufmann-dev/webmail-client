@@ -17,6 +17,7 @@ const ewsTestConnection = vi.hoisted(() =>
 );
 const invalidateFolders = vi.hoisted(() => vi.fn());
 const forgetResolvedAddresses = vi.hoisted(() => vi.fn());
+const forgetOwaSession = vi.hoisted(() => vi.fn());
 const dropClient = vi.hoisted(() => vi.fn());
 const createImapClient = vi.hoisted(() =>
 	vi.fn(() => ({
@@ -64,6 +65,9 @@ vi.mock('./ews/client', () => ({
 vi.mock('./ews/messages', () => ({
 	forgetResolvedAddresses
 }));
+vi.mock('./ews/owa', () => ({
+	forgetOwaSession
+}));
 vi.mock('./folders', () => ({
 	invalidateFolders
 }));
@@ -92,6 +96,7 @@ function makeAccount(overrides: Partial<MailAccount> = {}): MailAccount {
 		secret: 'encrypted-old-pass',
 		server: 'webmail.company.org',
 		username: 'CORP\\alice',
+		exchangeTransport: null,
 		lastError: 'alice@company.org: sign-in rejected.',
 		createdAt: new Date(),
 		updatedAt: new Date(),
@@ -110,10 +115,11 @@ describe('EXCHANGE_SERVER_PATTERN', () => {
 });
 
 describe('toAccountDetails', () => {
-	it('maps Exchange accounts with resolved EWS endpoint and never includes secret', () => {
+	it('maps Exchange accounts with resolved EWS or OWA endpoint and never includes secret', () => {
 		const withUser = toAccountDetails(makeAccount());
 		expect(withUser.connection).toEqual({
-			protocol: 'ews',
+			protocol: 'exchange',
+			transport: 'ews',
 			server: 'webmail.company.org',
 			endpoint: 'https://webmail.company.org/EWS/Exchange.asmx',
 			username: 'CORP\\alice'
@@ -122,10 +128,20 @@ describe('toAccountDetails', () => {
 
 		const withoutUser = toAccountDetails(makeAccount({ username: null }));
 		expect(withoutUser.connection).toEqual({
-			protocol: 'ews',
+			protocol: 'exchange',
+			transport: 'ews',
 			server: 'webmail.company.org',
 			endpoint: 'https://webmail.company.org/EWS/Exchange.asmx',
 			username: null
+		});
+
+		const owa = toAccountDetails(makeAccount({ exchangeTransport: 'owa' }));
+		expect(owa.connection).toEqual({
+			protocol: 'exchange',
+			transport: 'owa',
+			server: 'webmail.company.org',
+			endpoint: 'https://webmail.company.org/owa/service.svc',
+			username: 'CORP\\alice'
 		});
 	});
 
@@ -183,16 +199,23 @@ describe('updateAccountConnection', () => {
 
 	it('updates Exchange server and username using the stored password and invalidates EWS caches', async () => {
 		await updateAccountConnection('user-1', 'acc-1', {
-			exchange: { server: 'ews.new-company.org', username: 'NEWCORP\\alice' }
+			exchange: { server: 'ews.new-company.org', username: 'NEWCORP\\alice', transport: 'ews' }
 		});
 		expect(ewsTestConnection).toHaveBeenCalledWith({
 			server: 'ews.new-company.org',
 			user: 'NEWCORP\\alice',
-			pass: 'plain:encrypted-old-pass'
+			pass: 'plain:encrypted-old-pass',
+			transport: 'ews'
 		});
 		expect(state.updates).toEqual([
-			{ server: 'ews.new-company.org', username: 'NEWCORP\\alice', lastError: null }
+			{
+				server: 'ews.new-company.org',
+				username: 'NEWCORP\\alice',
+				exchangeTransport: 'ews',
+				lastError: null
+			}
 		]);
+		expect(forgetOwaSession).toHaveBeenCalledWith('acc-1');
 		expect(invalidateFolders).toHaveBeenCalledWith('acc-1');
 		expect(forgetResolvedAddresses).toHaveBeenCalledWith('acc-1');
 	});
@@ -204,33 +227,66 @@ describe('updateAccountConnection', () => {
 		expect(ewsTestConnection).toHaveBeenCalledWith({
 			server: 'webmail.company.org',
 			user: 'alice@company.org',
-			pass: 'plain:encrypted-old-pass'
+			pass: 'plain:encrypted-old-pass',
+			transport: 'ews'
 		});
 		expect(state.updates).toEqual([
-			{ server: 'webmail.company.org', username: null, lastError: null }
+			{
+				server: 'webmail.company.org',
+				username: null,
+				exchangeTransport: 'ews',
+				lastError: null
+			}
 		]);
+		expect(forgetOwaSession).toHaveBeenCalledWith('acc-1');
 		expect(invalidateFolders).toHaveBeenCalledWith('acc-1');
 		expect(forgetResolvedAddresses).toHaveBeenCalledWith('acc-1');
 	});
 
-	it('updates Exchange password without invalidating caches when server and username are unchanged', async () => {
+	it('switches Exchange transport to OWA, drops the OWA session, and invalidates caches', async () => {
 		await updateAccountConnection('user-1', 'acc-1', {
-			password: 'new-password',
-			exchange: { server: 'webmail.company.org', username: 'CORP\\alice' }
+			exchange: { server: 'webmail.company.org', username: 'CORP\\alice', transport: 'owa' }
 		});
 		expect(ewsTestConnection).toHaveBeenCalledWith({
 			server: 'webmail.company.org',
 			user: 'CORP\\alice',
-			pass: 'new-password'
+			pass: 'plain:encrypted-old-pass',
+			transport: 'owa'
 		});
 		expect(state.updates).toEqual([
 			{
 				server: 'webmail.company.org',
 				username: 'CORP\\alice',
+				exchangeTransport: 'owa',
+				lastError: null
+			}
+		]);
+		expect(forgetOwaSession).toHaveBeenCalledWith('acc-1');
+		expect(invalidateFolders).toHaveBeenCalledWith('acc-1');
+		expect(forgetResolvedAddresses).toHaveBeenCalledWith('acc-1');
+	});
+
+	it('updates Exchange password without invalidating caches when server, username, and transport are unchanged', async () => {
+		await updateAccountConnection('user-1', 'acc-1', {
+			password: 'new-password',
+			exchange: { server: 'webmail.company.org', username: 'CORP\\alice', transport: 'ews' }
+		});
+		expect(ewsTestConnection).toHaveBeenCalledWith({
+			server: 'webmail.company.org',
+			user: 'CORP\\alice',
+			pass: 'new-password',
+			transport: 'ews'
+		});
+		expect(state.updates).toEqual([
+			{
+				server: 'webmail.company.org',
+				username: 'CORP\\alice',
+				exchangeTransport: 'ews',
 				secret: 'sealed:new-password',
 				lastError: null
 			}
 		]);
+		expect(forgetOwaSession).toHaveBeenCalledWith('acc-1');
 		expect(invalidateFolders).not.toHaveBeenCalled();
 		expect(forgetResolvedAddresses).not.toHaveBeenCalled();
 	});
@@ -243,6 +299,7 @@ describe('updateAccountConnection', () => {
 			})
 		).rejects.toThrow(MailAuthError);
 		expect(state.updates).toEqual([]);
+		expect(forgetOwaSession).not.toHaveBeenCalled();
 		expect(invalidateFolders).not.toHaveBeenCalled();
 		expect(forgetResolvedAddresses).not.toHaveBeenCalled();
 	});

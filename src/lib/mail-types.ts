@@ -101,6 +101,18 @@ export interface AccountSummary {
 	lastError: string | null;
 }
 
+export const EXCHANGE_TRANSPORTS = ['ews', 'owa'] as const;
+export type ExchangeTransport = (typeof EXCHANGE_TRANSPORTS)[number];
+
+export const EXCHANGE_TRANSPORT_LABELS: Record<ExchangeTransport, string> = {
+	ews: 'Exchange Web Services (EWS)',
+	owa: 'Outlook on the web (OWA)'
+};
+
+export function isExchangeTransport(value: string): value is ExchangeTransport {
+	return (EXCHANGE_TRANSPORTS as readonly string[]).includes(value);
+}
+
 export interface MailEndpoint {
 	host: string;
 	port: number;
@@ -111,7 +123,8 @@ export interface MailEndpoint {
 /** Active connection details shown in Settings -> Mail accounts; never includes secrets. */
 export type AccountConnection =
 	| {
-			protocol: 'ews';
+			protocol: 'exchange';
+			transport: ExchangeTransport;
 			server: string;
 			endpoint: string;
 			/** Custom sign-in name (e.g. `DOMAIN\user`), or null when signing in with the email address. */

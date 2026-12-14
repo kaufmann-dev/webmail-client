@@ -55,9 +55,16 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
     30 s (`socketTimeout`) closes the connection; requests still waiting for the mailbox lock then
     retry once on a new one. Account failures are recorded in `mail_account.last_error` through
     `account-status.ts`.
-  - `ews/`: Exchange accounts over Exchange Web Services (SOAP, Basic authentication, the account's
-    `server` and optional `username`), with no IMAP: `client.ts` (requests and errors),
-    `requests.ts` (request bodies), `items.ts` (response mapping), `folders.ts`, `messages.ts`,
+  - `ews/`: Exchange accounts over either Exchange Web Services (`exchange_transport = 'ews'` or
+    `null`: SOAP + Basic auth at `/EWS/Exchange.asmx`, with `redirect: 'manual'` so `/owa`
+    redirects report a clear hint) or Outlook on the web (`exchange_transport = 'owa'`: Forms sign-in
+    at `/owa/auth.owa` + WCF JSON at `/owa/service.svc`), with the account's `server` and optional
+    `username`, and no IMAP: `client.ts` (transport dispatch, SOAP requests, errors),
+    `owa.ts` (in-memory per-account OWA cookie/`X-OWA-CANARY` session cache, single re-login on
+    expiry, and `/owa/service.svc/s/GetFileAttachment` fallback when `GetAttachment` omits
+    `FileAttachment.Content`), `requests.ts` (`EwsRequest` carrying both SOAP and OWA payloads),
+    `owa-requests.ts` (WCF DataContract JSON builders), `owa-normalize.ts` (maps OWA JSON responses
+    into the same `XmlNode` shape as SOAP), `items.ts` (response mapping), `folders.ts`, `messages.ts`,
     `compose.ts` (drafts and sending as MIME, meetings as calendar items, their updates and
     cancellations, native meeting responses), and `calendar.ts` (free/busy through
     `GetUserAvailability`, which `ewsOperation` calls because it has no response messages and

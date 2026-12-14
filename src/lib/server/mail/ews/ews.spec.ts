@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { MessageGoneError } from '../errors';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MailAuthError, MessageGoneError } from '../errors';
 import { decodeMessageRef } from '../message-ref';
-import { check, failed, operationResponse, responseMessages } from './client';
+import { check, failed, operationResponse, responseMessages, testConnection } from './client';
 import {
 	availabilityOf,
 	eventDetailOf,
@@ -273,7 +273,7 @@ describe('requests', () => {
 			{ query: 'Budget & Plan', from: 'a"b', filter: 'unread' },
 			50,
 			25
-		);
+		).soap;
 		expect(xml).not.toContain('<m:Restriction>');
 		expect(xml).toContain('<t:FolderId Id="F&lt;1&gt;"/>');
 		expect(xml).toContain('Offset="50"');
@@ -289,37 +289,37 @@ describe('requests', () => {
 	});
 
 	it('moves folders below a parent or to the top level by escaped ID', () => {
-		expect(request.moveFolder('F"1', 'P1')).toBe(
+		expect(request.moveFolder('F"1', 'P1').soap).toBe(
 			'<m:MoveFolder><m:ToFolderId><t:FolderId Id="P1"/></m:ToFolderId>' +
 				'<m:FolderIds><t:FolderId Id="F&quot;1"/></m:FolderIds></m:MoveFolder>'
 		);
-		expect(request.moveFolder('F1')).toContain(
+		expect(request.moveFolder('F1').soap).toContain(
 			'<m:ToFolderId><t:DistinguishedFolderId Id="msgfolderroot"/></m:ToFolderId>'
 		);
 	});
 
 	it('creates, renames, and deletes folders by escaped ID and name', () => {
-		expect(request.createFolder('A&B')).toContain(
+		expect(request.createFolder('A&B').soap).toContain(
 			'<m:ParentFolderId><t:DistinguishedFolderId Id="msgfolderroot"/></m:ParentFolderId>'
 		);
-		const nested = request.createFolder('Q<1>', 'F"1');
+		const nested = request.createFolder('Q<1>', 'F"1').soap;
 		expect(nested).toContain('<m:ParentFolderId><t:FolderId Id="F&quot;1"/></m:ParentFolderId>');
 		expect(nested).toContain('<t:DisplayName>Q&lt;1&gt;</t:DisplayName>');
-		expect(request.renameFolder('F1', 'New & improved')).toContain(
+		expect(request.renameFolder('F1', 'New & improved').soap).toContain(
 			'<t:FolderId Id="F1"/><t:Updates><t:SetFolderField><t:FieldURI FieldURI="folder:DisplayName"/>' +
 				'<t:Folder><t:DisplayName>New &amp; improved</t:DisplayName></t:Folder>'
 		);
-		expect(request.deleteFolder('F1')).toBe(
+		expect(request.deleteFolder('F1').soap).toBe(
 			'<m:DeleteFolder DeleteType="HardDelete"><m:FolderIds><t:FolderId Id="F1"/></m:FolderIds></m:DeleteFolder>'
 		);
 	});
 
 	it('counts the messages of a folder and its subfolders', () => {
-		expect(request.folderTotal('F1')).toContain(
+		expect(request.folderTotal('F1').soap).toContain(
 			'<t:FieldURI FieldURI="folder:TotalCount"/></t:AdditionalProperties></m:FolderShape>' +
 				'<m:FolderIds><t:FolderId Id="F1"/></m:FolderIds>'
 		);
-		const below = request.subfolderTotals('F1');
+		const below = request.subfolderTotals('F1').soap;
 		expect(below).toContain('<m:FindFolder Traversal="Deep">');
 		expect(below).toContain('<m:ParentFolderIds><t:FolderId Id="F1"/></m:ParentFolderIds>');
 	});
@@ -327,15 +327,15 @@ describe('requests', () => {
 	it('updates each item under its own element name', () => {
 		const xml = request.updateItems([
 			{ id: 'm1', type: 'MeetingRequest', fields: [request.setIsRead(true)] }
-		]);
+		]).soap;
 		expect(xml).toContain('SuppressReadReceipts="true"');
 		expect(xml).toContain('<t:MeetingRequest><t:IsRead>true</t:IsRead></t:MeetingRequest>');
 	});
 
 	it('marks saved drafts as unsent but not sent messages', () => {
 		const mime = Buffer.from('Subject: x\r\n\r\nHi');
-		expect(request.createMessage(mime, 'SaveOnly')).toContain('PropertyTag="0x0E07"');
-		const send = request.createMessage(mime, 'SendAndSaveCopy');
+		expect(request.createMessage(mime, 'SaveOnly').soap).toContain('PropertyTag="0x0E07"');
+		const send = request.createMessage(mime, 'SendAndSaveCopy').soap;
 		expect(send).not.toContain('0x0E07');
 		expect(send).toContain('<t:DistinguishedFolderId Id="sentitems"/>');
 		expect(send).toContain(mime.toString('base64'));
@@ -344,7 +344,7 @@ describe('requests', () => {
 
 describe('meetings', () => {
 	it('deletes calendar items in Drafts without notifying anyone', () => {
-		expect(request.deleteItems(['A1'])).toContain('SendMeetingCancellations="SendToNone"');
+		expect(request.deleteItems(['A1']).soap).toContain('SendMeetingCancellations="SendToNone"');
 	});
 
 	it('escapes the calendar item and keeps the schema order', () => {
@@ -356,7 +356,7 @@ describe('meetings', () => {
 			location: null,
 			required: [{ name: 'Alex <A>', address: 'alex@example.com' }],
 			optional: []
-		});
+		}).soap;
 		expect(body).toContain('<t:Subject>Budget &amp; plans</t:Subject>');
 		expect(body).toContain('<t:Body BodyType="HTML">&lt;p&gt;Hi&lt;/p&gt;</t:Body>');
 		expect(body).toContain('<t:Name>Alex &lt;A&gt;</t:Name>');
@@ -396,7 +396,7 @@ describe('meetings', () => {
 			['a@b.example'],
 			'2026-10-20T00:00:00Z',
 			'2026-10-21T00:00:00Z'
-		);
+		).soap;
 		expect(body).toContain('<t:StartTime>2026-10-20T00:00:00</t:StartTime>');
 		// Exchange rejects a time zone whose two transitions are the same.
 		const rule = (name: string) => body.match(new RegExp(`<t:${name}>(.*?)</t:${name}>`))?.[1];
@@ -444,7 +444,7 @@ describe('meetings', () => {
 		const id = globalObjectIdOf(uid);
 		expect(id).toBe(Buffer.from(uid, 'hex').toString('base64'));
 		expect(globalObjectIdOf('abc@example.com')).toBeNull();
-		const body = request.meetingItems(id!);
+		const body = request.meetingItems(id!).soap;
 		expect(body).toContain(
 			'DistinguishedPropertySetId="Meeting" PropertyId="35" PropertyType="Binary"'
 		);
@@ -462,7 +462,7 @@ describe('meetings', () => {
 				location: null,
 				optional: [{ name: '', address: 'sam@example.com' }]
 			}
-		);
+		).soap;
 		expect(body).toContain('SendMeetingInvitationsOrCancellations="SendToAllAndSaveCopy"');
 		expect(body).toContain('<t:ItemId Id="A1" ChangeKey="K1"/>');
 		expect(body).toContain('<t:Start>2026-11-09T09:00:00.000Z</t:Start>');
@@ -478,20 +478,20 @@ describe('meetings', () => {
 		const body = request.updateMeeting(
 			{ id: 'A1', changeKey: 'K1' },
 			{ required: [{ name: '', address: 'lee@example.com' }], optional: [] }
-		);
+		).soap;
 		expect(body).toContain('SendMeetingInvitationsOrCancellations="SendToChangedAndSaveCopy"');
 		expect(body).toContain('<t:RequiredAttendees><t:Attendee>');
 	});
 
 	it('cancels with the item reference before the note', () => {
-		const body = request.cancelMeeting({ id: 'A1', changeKey: 'K1' }, '<p>Sorry</p>');
+		const body = request.cancelMeeting({ id: 'A1', changeKey: 'K1' }, '<p>Sorry</p>').soap;
 		expect(body).toContain('MessageDisposition="SendAndSaveCopy"');
 		expect(body.indexOf('<t:ReferenceItemId Id="A1" ChangeKey="K1"/>')).toBeLessThan(
 			body.indexOf('<t:NewBodyContent BodyType="HTML">&lt;p&gt;Sorry&lt;/p&gt;</t:NewBodyContent>')
 		);
-		expect(request.calendarView('2026-11-02T09:00:00.000Z', '2026-11-02T12:00:00.000Z')).toContain(
-			'<m:CalendarView MaxEntriesReturned="50" StartDate="2026-11-02T09:00:00.000Z"'
-		);
+		expect(
+			request.calendarView('2026-11-02T09:00:00.000Z', '2026-11-02T12:00:00.000Z').soap
+		).toContain('<m:CalendarView MaxEntriesReturned="50" StartDate="2026-11-02T09:00:00.000Z"');
 	});
 });
 
@@ -655,7 +655,41 @@ describe('events', () => {
 
 	it('asks the calendar view for the given number of entries', () => {
 		expect(
-			request.calendarView('2026-11-02T00:00:00.000Z', '2026-12-01T00:00:00.000Z', 250)
+			request.calendarView('2026-11-02T00:00:00.000Z', '2026-12-01T00:00:00.000Z', 250).soap
 		).toContain('<m:CalendarView MaxEntriesReturned="250" StartDate="2026-11-02T00:00:00.000Z"');
+	});
+});
+
+describe('testConnection redirect reporting', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('reports an EWS redirect to /owa as a hint to switch to OWA', async () => {
+		const fetchMock = vi.fn(
+			async () => new Response(null, { status: 302, headers: { location: '/owa' } })
+		);
+		vi.stubGlobal('fetch', fetchMock);
+		await expect(
+			testConnection({ server: 'webmail.example.org', user: 'CORP\\u', pass: 'pw' })
+		).rejects.toThrow(
+			new MailAuthError(
+				'Cannot reach the Exchange server: EWS redirected to /owa — switch Protocol to Outlook on the web (OWA)'
+			)
+		);
+		expect(fetchMock).toHaveBeenCalledWith(
+			'https://webmail.example.org/EWS/Exchange.asmx',
+			expect.objectContaining({ redirect: 'manual' })
+		);
+	});
+
+	it('reports other HTTP redirects without following them', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(null, { status: 307, headers: { location: '/other' } }))
+		);
+		await expect(
+			testConnection({ server: 'webmail.example.org', user: 'CORP\\u', pass: 'pw' })
+		).rejects.toThrow('Cannot reach the Exchange server: HTTP 307 redirect');
 	});
 });

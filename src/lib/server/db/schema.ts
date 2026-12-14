@@ -39,10 +39,12 @@ export const mailAccount = pgTable(
 		font: text('font'),
 		sortOrder: integer('sort_order').notNull().default(0),
 		secret: text('secret').notNull(),
-		/** Exchange only: the EWS host, e.g. `webmail.example.org`. */
+		/** Exchange only: the EWS/OWA host, e.g. `webmail.example.org`. */
 		server: text('server'),
 		/** Exchange only: the sign-in name when it is not the address, e.g. `DOMAIN\user`. */
 		username: text('username'),
+		/** Exchange only: `'ews'` (default) or `'owa'` (Outlook on the web JSON API). */
+		exchangeTransport: text('exchange_transport'),
 		lastError: text('last_error'),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at')
