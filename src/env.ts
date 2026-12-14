@@ -13,5 +13,6 @@ export const variables = defineEnvVars({
 	POCKET_ID_CLIENT_SECRET: optional,
 	CREDENTIALS_KEY: optional,
 	MICROSOFT_CLIENT_ID: optional,
-	MICROSOFT_CLIENT_SECRET: optional
+	MICROSOFT_CLIENT_SECRET: optional,
+	TIME_ZONE: optional
 });

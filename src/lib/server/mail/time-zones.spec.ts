@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatWallClock, isTimeZone, parseWallClock, zonedToUtc } from './time-zones';
+import {
+	formatMailDate,
+	formatWallClock,
+	isTimeZone,
+	parseWallClock,
+	zonedToUtc
+} from './time-zones';
 
 describe('time zones', () => {
 	it('converts wall-clock times across daylight saving changes', () => {
@@ -23,5 +29,14 @@ describe('time zones', () => {
 		expect(parseWallClock('2026-02-10')).toMatchObject({ day: 10, hour: 0 });
 		expect(isTimeZone('Europe/Vienna')).toBe(true);
 		expect(isTimeZone('Mars/Base')).toBe(false);
+	});
+
+	it('formats mail dates with the offset in effect at the time', () => {
+		const winter = Date.parse('2026-12-14T07:15:53.900Z');
+		const summer = Date.parse('2026-07-01T22:30:00Z');
+		expect(formatMailDate(winter, 'Europe/Vienna')).toBe('Mon, 14 Dec 2026 08:15:53 +0100');
+		expect(formatMailDate(summer, 'Europe/Vienna')).toBe('Thu, 2 Jul 2026 00:30:00 +0200');
+		expect(formatMailDate(winter, 'UTC')).toBe('Mon, 14 Dec 2026 07:15:53 +0000');
+		expect(formatMailDate(winter, 'America/St_Johns')).toBe('Mon, 14 Dec 2026 03:45:53 -0330');
 	});
 });

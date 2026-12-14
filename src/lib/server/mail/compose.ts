@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { TIME_ZONE } from '$app/env/private';
 import MailComposer from 'nodemailer/lib/mail-composer';
 import { EMPTY_LINE } from '../../html';
 import type { Address, AttachmentInfo, InvitationResponse } from '../../mail-types';
@@ -125,7 +126,7 @@ export async function prepareReply(
 	const { account, original } = await loadOriginal(userId, ref);
 	const own = (await listAccounts(userId)).map((a) => a.email);
 	const { to, cc } = replyRecipients(original, own, replyAll);
-	const suffix = composeBody('', account.signature, quoteOriginal(original));
+	const suffix = composeBody('', account.signature, quoteOriginal(original, TIME_ZONE || 'UTC'));
 	return {
 		suffix,
 		sourceAttachments: [],
@@ -149,7 +150,7 @@ export async function prepareForward(
 	includeAttachments: boolean
 ): Promise<PreparedDraft> {
 	const { account, locator, original, attachments } = await loadOriginal(userId, ref);
-	const suffix = composeBody('', account.signature, forwardedBlock(original));
+	const suffix = composeBody('', account.signature, forwardedBlock(original, TIME_ZONE || 'UTC'));
 	return {
 		suffix,
 		sourceAttachments: attachments,

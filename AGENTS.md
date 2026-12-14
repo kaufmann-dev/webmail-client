@@ -135,7 +135,8 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
     `conversationMembers` in `messages.ts`, which searches the same sources as `getThread`, so
     counts and `last_from_me` agree with `get_thread`: every folder but Trash and Spam on Gmail and
     Exchange, elsewhere Inbox, Sent, and Archive.
-  - `threading.ts`: pure reply and forward header logic, the HTML quote and forward block, and
+  - `threading.ts`: pure reply and forward header logic, the HTML quote and forward block (dates
+    in the `TIME_ZONE` env var's zone, default UTC, with the offset in effect then), and
     `composeBody` (text, `wm-signature` block, `wm-quote` block).
   - `invitations.ts`: pure calendar invitation parsing, iMIP replies, and meeting requests
     (ical.js, in UTC); `respondToInvitation` in `compose.ts` sends replies. `time-zones.ts` converts

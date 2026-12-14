@@ -88,10 +88,13 @@ describe('replyRecipients', () => {
 
 describe('bodies', () => {
 	it('quotes the original HTML below an attribution line', () => {
-		const quoted = quoteOriginal({
-			...original,
-			from: { name: 'A <&> B', address: 'a@example.com' }
-		});
+		const quoted = quoteOriginal(
+			{
+				...original,
+				from: { name: 'A <&> B', address: 'a@example.com' }
+			},
+			'UTC'
+		);
 		expect(quoted).toMatch(/^<div>On .+, A &lt;&amp;&gt; B &lt;a@example.com&gt; wrote:<\/div>/);
 		expect(quoted).toMatch(/<blockquote style="[^"]+"><p>Line one<\/p><\/blockquote>$/);
 	});
@@ -108,7 +111,7 @@ describe('bodies', () => {
 	});
 
 	it('includes escaped original headers in forwards', () => {
-		const block = forwardedBlock(original);
+		const block = forwardedBlock(original, 'UTC');
 		expect(block).toContain('From: Alice &lt;alice@example.com&gt;');
 		expect(block).toContain('Cc: carol@example.com');
 		expect(block.endsWith('<br><p>Line one</p>')).toBe(true);

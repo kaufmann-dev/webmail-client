@@ -73,6 +73,24 @@ export function formatWallClock(ms: number, timeZone: string): string {
 	return `${t.year}-${pad(t.month)}-${pad(t.day)}T${pad(t.hour)}:${pad(t.minute)}`;
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** RFC 5322 style `Mon, 14 Dec 2026 08:15:53 +0100` in `timeZone`, with the offset in effect then. */
+export function formatMailDate(ms: number, timeZone: string): string {
+	const at = Math.floor(ms / 1000) * 1000;
+	const t = wallClockAt(at, timeZone);
+	const wall = wallMs(t);
+	const offset = Math.round((wall - at) / 60_000);
+	const abs = Math.abs(offset);
+	const zone = `${offset < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}${pad(abs % 60)}`;
+	const day = DAYS[new Date(wall).getUTCDay()];
+	return (
+		`${day}, ${t.day} ${MONTHS[t.month - 1]} ${t.year} ` +
+		`${pad(t.hour)}:${pad(t.minute)}:${pad(t.second)} ${zone}`
+	);
+}
+
 /** Reads `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`; null when malformed. */
 export function parseWallClock(value: string): WallClock | null {
 	const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(value);

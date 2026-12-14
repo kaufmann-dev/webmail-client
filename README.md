@@ -90,6 +90,7 @@ Pocket ID decides who may sign in. Database migrations run on startup.
 | `CREDENTIALS_KEY`         | Yes      | Encrypts mail credentials (`openssl rand -base64 32`); changing it means adding every account again |
 | `MICROSOFT_CLIENT_ID`     | No       | Microsoft 365 accounts                                                                              |
 | `MICROSOFT_CLIENT_SECRET` | No       | Microsoft 365 accounts                                                                              |
+| `TIME_ZONE`               | No       | Dates in reply and forward headers, such as `Europe/Vienna` (default `UTC`)                         |
 | `BODY_SIZE_LIMIT`         | No       | Set `30M` for attachments up to about 25 MB (default `512K`)                                        |
 
 ## Development

@@ -1,6 +1,7 @@
 import { EMPTY_LINE, QUOTE_STYLE } from '../../html';
 import type { Address } from '../../mail-types';
 import { escapeHtml } from './render';
+import { formatMailDate } from './time-zones';
 
 /** The parts of an original message that a reply or forward is derived from. */
 export interface OriginalMessage {
@@ -94,25 +95,28 @@ export function formatAddress(address: Address): string {
 	return address.name ? `${address.name} <${address.address}>` : address.address;
 }
 
-function formatDate(date: Date | null): string {
-	return date ? date.toUTCString() : 'an unknown date';
+function formatDate(date: Date | null, timeZone: string): string {
+	return date ? formatMailDate(date.getTime(), timeZone) : 'an unknown date';
 }
 
 /** Quoted original for the bottom of a reply: an attribution line and the original HTML. */
-export function quoteOriginal(original: Pick<OriginalMessage, 'from' | 'date' | 'html'>): string {
+export function quoteOriginal(
+	original: Pick<OriginalMessage, 'from' | 'date' | 'html'>,
+	timeZone: string
+): string {
 	const who = original.from ? formatAddress(original.from) : 'someone';
 	return (
-		`<div>On ${escapeHtml(formatDate(original.date))}, ${escapeHtml(who)} wrote:</div>` +
+		`<div>On ${escapeHtml(formatDate(original.date, timeZone))}, ${escapeHtml(who)} wrote:</div>` +
 		`<blockquote style="${QUOTE_STYLE}">${original.html}</blockquote>`
 	);
 }
 
 /** Header block and body of a forwarded message. */
-export function forwardedBlock(original: OriginalMessage): string {
+export function forwardedBlock(original: OriginalMessage, timeZone: string): string {
 	const lines = [
 		'---------- Forwarded message ---------',
 		`From: ${original.from ? formatAddress(original.from) : ''}`,
-		`Date: ${formatDate(original.date)}`,
+		`Date: ${formatDate(original.date, timeZone)}`,
 		`Subject: ${original.subject}`,
 		`To: ${original.to.map(formatAddress).join(', ')}`
 	];
