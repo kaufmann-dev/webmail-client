@@ -16,12 +16,15 @@
 	let revoking = $state<{ clientId: string; name: string } | null>(null);
 	// A revoked app disappears at once; revoking finishes in the background.
 	const revoked = new SvelteSet<string>();
+	const saving = new SvelteSet<string>();
 	const apps = $derived(data.apps.filter((app) => !revoked.has(app.clientId)));
 	const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 	const claudeCode = $derived(`claude mcp add -s user --transport http mail ${data.mcpUrl}`);
 	const codex = $derived(`codex mcp add mail --url ${data.mcpUrl}`);
+	const agy = $derived(`agy mcp add mail ${data.mcpUrl}`);
 
 	async function revoke(clientId: string) {
+		if (revoked.has(clientId)) return;
 		revoked.add(clientId);
 		const { error } = await postAction(`${resolve('/(app)/settings/connected-apps')}?/revoke`, {
 			clientId
@@ -62,17 +65,13 @@
 				<span class="text-muted-foreground">Then run <code>codex mcp login mail</code>.</span>
 			</dd>
 		</div>
-		<div class="flex flex-col gap-1">
-			<dt class="font-medium">Claude (web and desktop)</dt>
-			<dd class="text-muted-foreground">
-				Settings → Connectors → Add custom connector, then paste the MCP URL.
-			</dd>
-		</div>
-		<div class="flex flex-col gap-1">
-			<dt class="font-medium">ChatGPT</dt>
-			<dd class="text-muted-foreground">
-				Settings → Apps &amp; Connectors → Advanced settings → enable Developer mode, then create a
-				connector with the MCP URL and OAuth authentication.
+		<div class="flex flex-col gap-2">
+			<dt class="font-medium">Antigravity CLI (<code>agy</code>)</dt>
+			<dd class="flex flex-col gap-2">
+				<CopyField value={agy} label="Antigravity CLI command" />
+				<span class="text-muted-foreground">
+					Then run <code>/mcp</code>, select the server, and choose Authenticate.
+				</span>
 			</dd>
 		</div>
 	</dl>
@@ -111,11 +110,24 @@
 				method="POST"
 				action="?/save"
 				class="flex flex-col gap-3 px-4 pb-4"
-				use:enhance={() =>
-					async ({ result, update }) => {
-						if (result.type === 'success') toast.success(`Saved access for ${app.name}`);
+				use:enhance={() => {
+					saving.add(app.clientId);
+					return async ({ result, update }) => {
+						saving.delete(app.clientId);
+						if (result.type === 'success') {
+							toast.success(`Saved access for ${app.name}`);
+						} else if (result.type === 'failure') {
+							toast.error(
+								typeof result.data?.error === 'string'
+									? result.data.error
+									: `Could not save access for ${app.name}.`
+							);
+						} else if (result.type === 'error') {
+							toast.error(result.error?.message || `Could not save access for ${app.name}.`);
+						}
 						await update({ reset: false });
-					}}
+					};
+				}}
 			>
 				<input type="hidden" name="clientId" value={app.clientId} />
 				{#if data.accounts.length}
@@ -124,7 +136,13 @@
 					<p class="text-sm text-muted-foreground">Add a mail account first.</p>
 				{/if}
 				<div class="flex flex-wrap gap-2">
-					<Button type="submit" size="sm" disabled={!data.accounts.length}>Save access</Button>
+					<Button
+						type="submit"
+						size="sm"
+						disabled={!data.accounts.length || saving.has(app.clientId)}
+					>
+						Save access
+					</Button>
 					<span class="flex-1"></span>
 					<Button
 						variant="ghost"

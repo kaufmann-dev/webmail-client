@@ -51,6 +51,7 @@ Add `https://<your-domain>/mcp` as a custom connector in Claude or ChatGPT, or u
 ```bash
 claude mcp add -s user --transport http mail https://<your-domain>/mcp   # then /mcp → Authenticate
 codex mcp add mail --url https://<your-domain>/mcp && codex mcp login mail
+agy mcp add mail https://<your-domain>/mcp                               # then /mcp → Authenticate
 ```
 
 You choose the access per mail account when connecting, and can change or revoke it any time in
