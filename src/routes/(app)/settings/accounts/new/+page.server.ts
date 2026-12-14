@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { createPasswordAccount } from '#lib/server/mail/accounts.js';
+import { createPasswordAccount, EXCHANGE_SERVER_PATTERN } from '#lib/server/mail/accounts.js';
 import { microsoftConfigured } from '#lib/server/env.js';
 import { MailError } from '#lib/server/mail/errors.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -22,11 +22,7 @@ const schema = z.discriminatedUnion('provider', [
 		provider: z.literal('exchange'),
 		...common,
 		// A host name (optionally with a port), without scheme or path.
-		server: z
-			.string()
-			.trim()
-			.toLowerCase()
-			.regex(/^[a-z0-9.-]+(:\d{1,5})?$/),
+		server: z.string().trim().toLowerCase().max(255).regex(EXCHANGE_SERVER_PATTERN),
 		username: z.string().trim().max(200).default('')
 	})
 ]);

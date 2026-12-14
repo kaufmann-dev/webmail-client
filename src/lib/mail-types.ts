@@ -101,6 +101,35 @@ export interface AccountSummary {
 	lastError: string | null;
 }
 
+export interface MailEndpoint {
+	host: string;
+	port: number;
+	/** True for implicit TLS (993/465), false for STARTTLS (587). */
+	secure: boolean;
+}
+
+/** Active connection details shown in Settings -> Mail accounts; never includes secrets. */
+export type AccountConnection =
+	| {
+			protocol: 'ews';
+			server: string;
+			endpoint: string;
+			/** Custom sign-in name (e.g. `DOMAIN\user`), or null when signing in with the email address. */
+			username: string | null;
+	  }
+	| {
+			protocol: 'imap';
+			imap: MailEndpoint;
+			smtp: MailEndpoint;
+			username: string;
+			auth: 'app-password' | 'password' | 'oauth';
+	  };
+
+/** Account summary plus its connection details, loaded only on Settings -> Mail accounts. */
+export interface AccountDetails extends AccountSummary {
+	connection: AccountConnection;
+}
+
 export interface MessageSummary {
 	ref: string;
 	accountId: string;

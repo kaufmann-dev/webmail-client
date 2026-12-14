@@ -7,7 +7,9 @@
 	import { toast } from 'svelte-sonner';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Plus from '@lucide/svelte/icons/plus';
+	import AccountConnection from '#lib/components/account-connection.svelte';
 	import AccountSwatch from '#lib/components/account-swatch.svelte';
 	import HtmlEditor from '#lib/components/mail/html-editor.svelte';
 	import TooltipButton from '#lib/components/tooltip-button.svelte';
@@ -138,12 +140,20 @@
 					{/if}
 				</div>
 			{/if}
-			<details class="border-t">
-				<summary class="cursor-pointer px-3 py-2 text-sm">Edit</summary>
+			<details class="group border-t">
+				<summary
+					class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-muted [&::-webkit-details-marker]:hidden"
+				>
+					<span class="font-medium">General</span>
+					<ChevronDown
+						class="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
+						aria-hidden="true"
+					/>
+				</summary>
 				<form
 					method="POST"
 					action="?/update"
-					class="grid gap-4 p-3 pt-1"
+					class="grid gap-4 p-3 pt-2"
 					use:enhance={() =>
 						async ({ result, update }) => {
 							if (result.type === 'success') toast.success('Account saved');
@@ -208,19 +218,7 @@
 							minHeight={120}
 						/>
 					</div>
-					{#if account.provider !== 'microsoft'}
-						<div class="grid gap-1.5">
-							<Label for="password-{account.id}">New password</Label>
-							<Input
-								id="password-{account.id}"
-								name="password"
-								type="password"
-								autocomplete="new-password"
-								placeholder="Leave empty to keep the current one"
-							/>
-						</div>
-					{/if}
-					{#if form?.id === account.id && form?.error}
+					{#if form?.id === account.id && form?.section === 'general' && form?.error}
 						<p class="text-sm wrap-anywhere text-destructive" role="alert">{form.error}</p>
 					{/if}
 					<div class="flex flex-wrap gap-2">
@@ -237,11 +235,17 @@
 					</div>
 				</form>
 			</details>
+			<AccountConnection
+				{account}
+				error={form?.id === account.id && form?.section === 'connection' ? form.error : undefined}
+			/>
 		</article>
 	{:else}
 		<div class="flex flex-col items-start gap-2 rounded-lg border p-4 text-sm">
 			<p class="font-medium">No mail accounts yet</p>
-			<p class="text-muted-foreground">Add your Gmail, Purelymail, or Microsoft 365 accounts.</p>
+			<p class="text-muted-foreground">
+				Add your Gmail, Purelymail, Microsoft 365, or Exchange accounts.
+			</p>
 		</div>
 	{/each}
 </section>

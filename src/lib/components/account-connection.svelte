@@ -1,0 +1,190 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { enhance } from '$app/forms';
+	import { toast } from 'svelte-sonner';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import type { AccountDetails } from '#lib/mail-types.js';
+
+	let {
+		account,
+		error
+	}: {
+		account: AccountDetails;
+		error?: string;
+	} = $props();
+
+	const AUTH_LABELS = {
+		'app-password': 'App password',
+		password: 'Password',
+		oauth: 'Microsoft OAuth 2.0'
+	} as const;
+
+	let saving = $state(false);
+	// svelte-ignore state_referenced_locally
+	let server = $state(account.connection.protocol === 'ews' ? account.connection.server : '');
+	// svelte-ignore state_referenced_locally
+	let username = $state(
+		account.connection.protocol === 'ews' ? (account.connection.username ?? '') : ''
+	);
+	let password = $state('');
+
+	const preview = $derived(
+		account.connection.protocol === 'ews'
+			? account.connection.username
+				? `${account.connection.server} · ${account.connection.username}`
+				: account.connection.server
+			: `${account.connection.imap.host} · ${account.connection.smtp.host}`
+	);
+</script>
+
+<details class="group border-t">
+	<summary
+		class="flex cursor-pointer list-none items-center gap-3 px-3 py-2 text-sm hover:bg-muted [&::-webkit-details-marker]:hidden"
+	>
+		<span class="font-medium">Connection</span>
+		<span class="min-w-0 flex-1 truncate text-right font-mono text-xs text-muted-foreground">
+			{preview}
+		</span>
+		<ChevronDown
+			class="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
+			aria-hidden="true"
+		/>
+	</summary>
+	<div class="flex flex-col gap-4 p-3 pt-2">
+		<dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm sm:gap-x-6">
+			{#if account.connection.protocol === 'ews'}
+				<dt class="text-muted-foreground">Protocol</dt>
+				<dd class="min-w-0">Exchange Web Services</dd>
+				<dt class="text-muted-foreground">Endpoint</dt>
+				<dd class="min-w-0 font-mono wrap-anywhere">{account.connection.endpoint}</dd>
+				<dt class="text-muted-foreground">Authentication</dt>
+				<dd class="min-w-0">Basic (HTTPS)</dd>
+			{:else}
+				<dt class="text-muted-foreground">Protocol</dt>
+				<dd class="min-w-0">IMAP / SMTP</dd>
+				<dt class="text-muted-foreground">IMAP</dt>
+				<dd class="min-w-0 wrap-anywhere">
+					<span class="font-mono">
+						{account.connection.imap.host}:{account.connection.imap.port}
+					</span>
+					<span class="text-muted-foreground">
+						· {account.connection.imap.secure ? 'TLS' : 'STARTTLS'}
+					</span>
+				</dd>
+				<dt class="text-muted-foreground">SMTP</dt>
+				<dd class="min-w-0 wrap-anywhere">
+					<span class="font-mono">
+						{account.connection.smtp.host}:{account.connection.smtp.port}
+					</span>
+					<span class="text-muted-foreground">
+						· {account.connection.smtp.secure ? 'TLS' : 'STARTTLS'}
+					</span>
+				</dd>
+				<dt class="text-muted-foreground">User name</dt>
+				<dd class="min-w-0 font-mono wrap-anywhere">{account.connection.username}</dd>
+				<dt class="text-muted-foreground">Authentication</dt>
+				<dd class="min-w-0">{AUTH_LABELS[account.connection.auth]}</dd>
+			{/if}
+		</dl>
+
+		<div class="border-t pt-4">
+			{#if account.provider === 'microsoft'}
+				<Button
+					href="/accounts/microsoft/connect?email={encodeURIComponent(account.email)}"
+					size="sm"
+					variant="outline"
+					data-sveltekit-reload
+				>
+					Reconnect with Microsoft
+				</Button>
+			{:else}
+				<form
+					method="POST"
+					action="?/updateConnection"
+					class="grid gap-4"
+					use:enhance={() => {
+						saving = true;
+						return async ({ result, update }) => {
+							try {
+								await update({ reset: false });
+								if (result.type === 'success') {
+									await tick();
+									password = '';
+									if (account.connection.protocol === 'ews') {
+										server = account.connection.server;
+										username = account.connection.username ?? '';
+									}
+									toast.success('Connection saved');
+								}
+							} finally {
+								saving = false;
+							}
+						};
+					}}
+				>
+					<input type="hidden" name="id" value={account.id} />
+					<input type="hidden" name="provider" value={account.provider} />
+					{#if account.connection.protocol === 'ews'}
+						<div class="grid gap-4 sm:grid-cols-2">
+							<div class="grid gap-1.5 self-start">
+								<Label for="server-{account.id}">Server</Label>
+								<Input
+									id="server-{account.id}"
+									name="server"
+									bind:value={server}
+									required
+									autocomplete="off"
+									placeholder="webmail.example.org"
+								/>
+							</div>
+							<div class="grid gap-1.5 self-start">
+								<Label for="username-{account.id}">User name</Label>
+								<Input
+									id="username-{account.id}"
+									name="username"
+									bind:value={username}
+									autocomplete="off"
+									placeholder="DOMAIN\user"
+								/>
+								<p class="text-xs text-muted-foreground">
+									Leave empty to sign in with {account.email}.
+								</p>
+							</div>
+						</div>
+					{/if}
+					<div class="grid gap-1.5">
+						<Label for="password-{account.id}">
+							{account.provider === 'gmail' ? 'New app password' : 'New password'}
+						</Label>
+						<Input
+							id="password-{account.id}"
+							name="password"
+							type="password"
+							bind:value={password}
+							required={account.connection.protocol !== 'ews'}
+							autocomplete="new-password"
+							placeholder={account.connection.protocol === 'ews'
+								? 'Leave empty to keep the current one'
+								: account.provider === 'gmail'
+									? 'Enter a new app password'
+									: 'Enter a new password'}
+						/>
+					</div>
+					{#if error}
+						<p class="text-sm wrap-anywhere text-destructive" role="alert">{error}</p>
+					{/if}
+					<div>
+						<Button type="submit" size="sm" disabled={saving}>
+							{#if saving}<Spinner aria-label="Testing connection" />{/if}
+							Test and save
+						</Button>
+					</div>
+				</form>
+			{/if}
+		</div>
+	</div>
+</details>

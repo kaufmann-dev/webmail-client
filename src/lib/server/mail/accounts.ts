@@ -5,19 +5,30 @@ import { mailAccount } from '../db/schema';
 import {
 	ACCOUNT_COLORS,
 	type AccountColor,
+	type AccountConnection,
+	type AccountDetails,
 	type AccountSummary,
 	type Provider
 } from '../../mail-types';
-import { cacheAccessToken, forgetAccessToken, sealSecret, type MailAuth } from './credentials';
+import {
+	cacheAccessToken,
+	forgetAccessToken,
+	openSecret,
+	sealSecret,
+	type MailAuth
+} from './credentials';
 import { errorMessage, MailAuthError, MailError } from './errors';
 import * as ews from './ews/client';
 import { forgetResolvedAddresses } from './ews/messages';
 import { invalidateFolders } from './folders';
 import { signatureOrNull } from './html-body';
 import { createImapClient, dropClient } from './imap';
-import type { ImapProvider } from './providers';
+import { PROVIDER_CONFIG, type ImapProvider } from './providers';
 import { createSmtpTransport } from './smtp';
 import type { MailAccount } from './types';
+
+/** Exchange server host name, optionally with a port, without scheme or path. */
+export const EXCHANGE_SERVER_PATTERN = /^[a-z0-9.-]+(:\d{1,5})?$/;
 
 export function toSummary(account: MailAccount): AccountSummary {
 	return {
@@ -30,6 +41,38 @@ export function toSummary(account: MailAccount): AccountSummary {
 		signature: account.signature,
 		font: account.font && isMailFont(account.font) ? account.font : null,
 		lastError: account.lastError
+	};
+}
+
+function connectionDetails(account: MailAccount): AccountConnection {
+	if (account.provider === 'exchange') {
+		const server = account.server ?? '';
+		return {
+			protocol: 'ews',
+			server,
+			endpoint: server ? `https://${server}/EWS/Exchange.asmx` : '',
+			username: account.username
+		};
+	}
+	const config = PROVIDER_CONFIG[account.provider];
+	return {
+		protocol: 'imap',
+		imap: config.imap,
+		smtp: config.smtp,
+		username: account.email,
+		auth:
+			account.provider === 'microsoft'
+				? 'oauth'
+				: account.provider === 'gmail'
+					? 'app-password'
+					: 'password'
+	};
+}
+
+export function toAccountDetails(account: MailAccount): AccountDetails {
+	return {
+		...toSummary(account),
+		connection: connectionDetails(account)
 	};
 }
 
@@ -197,31 +240,59 @@ export async function updateAccount(
 		color: AccountColor;
 		signature: string;
 		font: MailFont | null;
-		password?: string;
 	}
 ): Promise<void> {
 	const account = await getAccount(userId, accountId);
-	const changes: Partial<MailAccount> = {
-		label: input.label.trim() || account.email,
-		displayName: input.displayName.trim() || account.email,
-		color: input.color,
-		signature: signatureOrNull(input.signature),
-		font: input.font
-	};
-	if (input.password) {
-		if (account.provider === 'microsoft') {
-			throw new MailError('Microsoft accounts reconnect through Microsoft sign-in.', 400);
-		}
-		await testConnection(
-			account.provider,
-			{ user: account.email, pass: input.password },
-			account.server ? { server: account.server, username: account.username } : undefined
-		);
-		changes.secret = sealSecret(input.password);
-		changes.lastError = null;
+	await db
+		.update(mailAccount)
+		.set({
+			label: input.label.trim() || account.email,
+			displayName: input.displayName.trim() || account.email,
+			color: input.color,
+			signature: signatureOrNull(input.signature),
+			font: input.font
+		})
+		.where(eq(mailAccount.id, account.id));
+}
+
+export async function updateAccountConnection(
+	userId: string,
+	accountId: string,
+	input: {
+		password?: string;
+		exchange?: ExchangeSettings;
 	}
-	await db.update(mailAccount).set(changes).where(eq(mailAccount.id, account.id));
-	if (input.password) dropClient(account.id);
+): Promise<void> {
+	const account = await getAccount(userId, accountId);
+	if (account.provider === 'microsoft') {
+		throw new MailError('Microsoft accounts reconnect through Microsoft sign-in.', 400);
+	}
+	if (account.provider === 'exchange') {
+		const server = input.exchange?.server ?? account.server;
+		if (!server) throw new MailError('Enter the Exchange server.', 400);
+		const username = input.exchange ? input.exchange.username : account.username;
+		const password = input.password || openSecret(account);
+		await testConnection('exchange', { user: account.email, pass: password }, { server, username });
+		const changes: Partial<MailAccount> = {
+			server,
+			username,
+			lastError: null
+		};
+		if (input.password) changes.secret = sealSecret(input.password);
+		await db.update(mailAccount).set(changes).where(eq(mailAccount.id, account.id));
+		if (server !== account.server || username !== account.username) {
+			invalidateFolders(account.id);
+			forgetResolvedAddresses(account.id);
+		}
+		return;
+	}
+	if (!input.password) throw new MailError('Enter a new password.', 400);
+	await testConnection(account.provider, { user: account.email, pass: input.password });
+	await db
+		.update(mailAccount)
+		.set({ secret: sealSecret(input.password), lastError: null })
+		.where(eq(mailAccount.id, account.id));
+	dropClient(account.id);
 }
 
 export async function deleteAccount(userId: string, accountId: string): Promise<void> {

@@ -154,7 +154,7 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   `sent_meeting` holds the UID, SEQUENCE, and Message-ID of the newest version of meetings changed
   over SMTP). Credentials are AES-GCM encrypted with `CREDENTIALS_KEY`
   (`crypto.ts`, `credentials.ts`); never return `MailAccount.secret` to the browser (use
-  `toSummary`).
+  `toSummary`, or `toAccountDetails` on the account settings page).
 - Throw `MailError` for messages that are safe to show users and AI clients.
 - Message HTML is sanitized in `render.ts` (style sheets from `<head>` are kept, since Outlook sets
   its paragraph spacing there) and rendered only in the sandboxed iframe in
