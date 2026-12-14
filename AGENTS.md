@@ -61,10 +61,17 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
     at `/owa/auth.owa` + WCF JSON at `/owa/service.svc`), with the account's `server` and optional
     `username`, and no IMAP: `client.ts` (transport dispatch, SOAP requests, errors),
     `owa.ts` (in-memory per-account OWA cookie/`X-OWA-CANARY` session cache, single re-login on
-    expiry, and `/owa/service.svc/s/GetFileAttachment` fallback when `GetAttachment` omits
-    `FileAttachment.Content`), `requests.ts` (`EwsRequest` carrying both SOAP and OWA payloads),
-    `owa-requests.ts` (WCF DataContract JSON builders), `owa-normalize.ts` (maps OWA JSON responses
-    into the same `XmlNode` shape as SOAP), `items.ts` (response mapping), `folders.ts`, `messages.ts`,
+    expiry, sign-out at `/owa/logoff.owa` of connection tests and forgotten sessions, since Exchange
+    keeps a session's mailbox sessions open until they time out and allows only a few dozen per
+    mailbox (`MapiExceptionSessionLimit`, reported from the `errorfe.aspx` redirect), and
+    `/owa/service.svc/s/GetFileAttachment` downloads of attached items as .eml, since OWA's
+    `GetAttachment` refuses any `AttachmentShape` and so leaves out their MIME source),
+    `requests.ts` (`EwsRequest` carrying both SOAP and OWA payloads), `owa-requests.ts` (WCF
+    DataContract JSON builders; text searches are substring restrictions on subject, body, sender,
+    and recipient names, since OWA answers an AQS `QueryString` with an empty search folder; and
+    `calendar:Location` is requested as `EnhancedLocation`), `owa-normalize.ts` (maps OWA JSON
+    responses into the same `XmlNode` shape as SOAP, including the CalendarItem members OWA names
+    `ResponseType` and `FreeBusyType`), `items.ts` (response mapping), `folders.ts`, `messages.ts`,
     `compose.ts` (drafts and sending as MIME, meetings as calendar items, their updates and
     cancellations, native meeting responses), and `calendar.ts` (free/busy through
     `GetUserAvailability`, which `ewsOperation` calls because it has no response messages and

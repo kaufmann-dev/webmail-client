@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MailError, MessageGoneError } from '../errors';
 import type { MailAccount } from '../types';
 import { availabilityOf, eventDetailOf } from './calendar';
 import { check, failed } from './client';
 import { buildFolders } from './folders';
-import { attachmentsOf, firstItem, itemsOf, MESSAGE_TYPES, summaryOf } from './items';
+import { attachmentsOf, firstItem, itemsOf, MESSAGE_TYPES, partIdOf, summaryOf } from './items';
+import { getAttachments } from './messages';
 import { normalizeOwaBody } from './owa-normalize';
 import { owaFieldUri } from './owa-requests';
 import * as request from './requests';
@@ -14,12 +15,18 @@ vi.mock('../credentials', () => ({
 	mailAuth: vi.fn(async () => ({ user: 'CORP\\alice', pass: 'secret' }))
 }));
 
+vi.mock('../account-status', () => ({
+	clearAccountError: vi.fn(async () => {}),
+	recordAccountError: vi.fn(async () => {})
+}));
+
 import {
 	fetchOwaFileAttachment,
 	forgetOwaSession,
 	owaOperation,
 	OwaSignInError,
-	signInOwa
+	signInOwa,
+	testOwaOperation
 } from './owa';
 
 function responseWithCookies(body: BodyInit | null, init: ResponseInit, cookies: string[] = []) {
@@ -209,7 +216,7 @@ describe('normalizeOwaBody', () => {
 		expect(types.every((t) => MESSAGE_TYPES.has(t))).toBe(true);
 	});
 
-	it('normalizes CalendarItem EnhancedLocation, attendees, and HTML body for eventDetailOf', () => {
+	it('normalizes CalendarItem location, own answer, free/busy, and attendees for eventDetailOf', () => {
 		const body = normalizeOwaBody({
 			ResponseMessages: {
 				Items: [
@@ -225,10 +232,15 @@ describe('normalizeOwaBody', () => {
 								End: '2026-11-12T11:00:00Z',
 								Location: { __type: 'EnhancedLocation:#Exchange', DisplayName: 'Raum 3' },
 								IsMeeting: true,
-								MyResponseType: 'Organizer',
+								ResponseType: 'Organizer',
 								CalendarItemType: 'Single',
-								LegacyFreeBusyStatus: 'Busy',
+								FreeBusyType: 'Tentative',
+								Organizer: { Mailbox: { Name: 'Alice', EmailAddress: 'alice@company.org' } },
 								RequiredAttendees: [
+									{
+										Mailbox: { Name: 'Alice', EmailAddress: 'Alice@company.org' },
+										ResponseType: 'Unknown'
+									},
 									{
 										Mailbox: { EmailAddress: 'alex@example.org' },
 										ResponseType: 'Accept',
@@ -255,6 +267,8 @@ describe('normalizeOwaBody', () => {
 			location: 'Raum 3',
 			description: 'Agenda',
 			organizedByYou: true,
+			ownStatus: null,
+			showAs: 'tentative',
 			attendees: [
 				{
 					address: 'alex@example.org',
@@ -335,6 +349,7 @@ describe('owa requests', () => {
 		expect(owaFieldUri('folder:DisplayName')).toBe('FolderDisplayName');
 		expect(owaFieldUri('folder:ParentFolderId')).toBe('ParentFolderId');
 		expect(owaFieldUri('message:IsRead')).toBe('IsRead');
+		expect(owaFieldUri('calendar:Location')).toBe('EnhancedLocation');
 	});
 
 	it('builds WCF DataContract JSON payloads for folders, searches, items, and calendar calls', () => {
@@ -345,12 +360,39 @@ describe('owa requests', () => {
 			BaseFolderId: { __type: 'FolderId:#Exchange', Id: 'F1' }
 		});
 
-		const search = request.findItems('F1', { query: 'invoice' }, 10, 25);
+		const search = request.findItems(
+			'F1',
+			{ query: '"Rest auth" ELAK', from: 'Knapp', subject: 'Fehler', unread: true },
+			10,
+			25
+		);
 		expect(search.action).toBe('FindItem');
-		expect((search.owa.Body as Record<string, unknown>).QueryString).toEqual({
-			__type: 'QueryStringType:#Exchange',
-			Value: 'invoice'
+		const searchBody = search.owa.Body as Record<string, unknown>;
+		expect(searchBody.QueryString).toBeUndefined();
+		const contains = (Item: Record<string, unknown>, Value: string) => ({
+			__type: 'Contains:#Exchange',
+			Item,
+			Constant: { __type: 'Constant:#Exchange', Value },
+			ContainmentMode: 'Substring',
+			ContainmentComparison: 'IgnoreCase'
 		});
+		const field = (FieldURI: string) => ({ __type: 'PropertyUri:#Exchange', FieldURI });
+		const tag = (PropertyTag: string) => ({
+			__type: 'ExtendedPropertyUri:#Exchange',
+			PropertyTag,
+			PropertyType: 'String'
+		});
+		const from = ['0x0042', '0x5D02', '0x0C1A', '0x5D01'].map(tag);
+		const anywhere = [field('Subject'), field('Body'), ...from, tag('0x0E04'), tag('0x0E03')];
+		const conditions = (searchBody.Restriction as { Item: { __type: string; Items: unknown[] } })
+			.Item.Items;
+		expect(conditions.slice(0, 4)).toEqual([
+			{ __type: 'Or:#Exchange', Items: anywhere.map((path) => contains(path, 'Rest auth')) },
+			{ __type: 'Or:#Exchange', Items: anywhere.map((path) => contains(path, 'ELAK')) },
+			{ __type: 'Or:#Exchange', Items: from.map((path) => contains(path, 'Knapp')) },
+			contains(field('Subject'), 'Fehler')
+		]);
+		expect(conditions).toHaveLength(5);
 
 		const view = request.calendarView('2026-11-02T00:00:00.000Z', '2026-11-09T00:00:00.000Z', 50);
 		expect((view.owa.Body as Record<string, unknown>).Paging).toEqual({
@@ -406,20 +448,20 @@ describe('owa requests', () => {
 		expect(tz.StandardTime.DayOfWeek).toBe(0);
 		expect(tz.DaylightTime.DayOfWeek).toBe(0);
 
+		// OWA fails to deserialize GetAttachment with any AttachmentShape.
 		const attachments = request.getAttachments(['att1']);
-		expect((attachments.owa.Body as Record<string, unknown>).AttachmentShape).toEqual({
-			__type: 'AttachmentResponseShapeType:#Exchange',
-			IncludeMimeContent: true
+		expect(attachments.owa.Body).toEqual({
+			__type: 'GetAttachmentRequest:#Exchange',
+			AttachmentIds: [{ __type: 'AttachmentId:#Exchange', Id: 'att1' }]
 		});
 	});
 });
 
 describe('owa client', () => {
-	beforeEach(() => {
-		forgetOwaSession('acc-owa');
-	});
-
 	afterEach(() => {
+		// Still under the test's fetch stub, which receives the sign-out of a cached session.
+		forgetOwaSession('acc-owa');
+		forgetOwaSession('acc-owa-item');
 		vi.unstubAllGlobals();
 	});
 
@@ -454,6 +496,70 @@ describe('owa client', () => {
 		expect(String(calls[0].init?.body)).toContain('username=CORP%5Calice');
 		expect(calls[1].url).toBe('https://webmail.company.org/owa/');
 		expect((calls[1].init?.headers as Record<string, string>).Cookie).toContain('cadata=tok1');
+	});
+
+	it('reports why Exchange could not open the mailbox after accepting the password', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) =>
+				url.endsWith('/owa/auth.owa')
+					? responseWithCookies(null, { status: 302, headers: { location: '/owa/' } }, [
+							'cadata=tok; Path=/'
+						])
+					: responseWithCookies(null, {
+							status: 302,
+							headers: {
+								location:
+									'/owa/auth/errorfe.aspx?httpCode=500&owaError=Microsoft.Exchange.Data.Storage.TooManyObjectsOpenedException&inex=Microsoft.Mapi.MapiExceptionSessionLimit'
+							}
+						})
+			)
+		);
+		await expect(
+			signInOwa({ server: 'webmail.company.org', user: 'CORP\\alice', pass: 'secret' })
+		).rejects.toThrow(
+			'Exchange OWA could not open the mailbox (Microsoft.Mapi.MapiExceptionSessionLimit).'
+		);
+	});
+
+	it('signs out of connection tests and of forgotten sessions', async () => {
+		const signOuts: string[] = [];
+		let logins = 0;
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string, init?: RequestInit) => {
+				if (url.endsWith('/owa/auth.owa')) {
+					logins++;
+					return responseWithCookies(null, { status: 302, headers: { location: '/owa/' } }, [
+						`cadata=tok-${logins}; Path=/`,
+						`X-OWA-CANARY=can-${logins}; Path=/`
+					]);
+				}
+				if (url.endsWith('/owa/logoff.owa')) {
+					signOuts.push((init?.headers as Record<string, string>).Cookie);
+					return new Response(null, {
+						status: 302,
+						headers: { location: '/owa/auth/logoff.aspx' }
+					});
+				}
+				return Response.json({
+					Body: { ResponseMessages: { Items: [{ ResponseClass: 'Success' }] } }
+				});
+			})
+		);
+		const target = { server: 'webmail.company.org', user: 'CORP\\alice', pass: 'secret' };
+		const payload = request.distinguishedFolders(['inbox']).owa;
+
+		await testOwaOperation(target, 'GetFolder', payload);
+		expect(signOuts).toEqual(['cadata=tok-1; X-OWA-CANARY=can-1']);
+
+		await owaOperation('acc-owa', target, 'GetFolder', payload);
+		expect(signOuts).toHaveLength(1);
+		forgetOwaSession('acc-owa');
+		expect(signOuts).toEqual([
+			'cadata=tok-1; X-OWA-CANARY=can-1',
+			'cadata=tok-2; X-OWA-CANARY=can-2'
+		]);
 	});
 
 	it('throws OwaSignInError when auth.owa redirects back to logon.aspx', async () => {
@@ -572,5 +678,52 @@ describe('owa client', () => {
 		expect(bytes).toEqual(Buffer.from([1, 2, 3, 4]));
 		expect(logins).toBe(2);
 		expect(downloads).toBe(2);
+	});
+
+	it('downloads attached items as .eml, since GetAttachment leaves out their MIME source', async () => {
+		const eml = 'Subject: Re: Dienstantritt\r\n\r\nHallo\r\n';
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => {
+				if (url.endsWith('/owa/auth.owa')) {
+					return responseWithCookies(null, { status: 302, headers: { location: '/owa/' } }, [
+						'cadata=tok; Path=/',
+						'X-OWA-CANARY=can; Path=/'
+					]);
+				}
+				if (url.includes('action=GetAttachment')) {
+					return Response.json({
+						Body: {
+							ResponseMessages: {
+								Items: [
+									{
+										__type: 'AttachmentInfoResponseMessage:#Exchange',
+										ResponseClass: 'Success',
+										ResponseCode: 'NoError',
+										Attachments: [
+											{
+												__type: 'ItemAttachment:#Exchange',
+												AttachmentId: { Id: 'att-item' },
+												Name: 'Re: Dienstantritt',
+												EmbeddedItemClass: 'IPM.Note',
+												Item: null
+											}
+										]
+									}
+								]
+							}
+						}
+					});
+				}
+				if (url.includes('/s/GetFileAttachment?id=att-item')) return new Response(eml);
+				return new Response('', { status: 404 });
+			})
+		);
+
+		const [attachment] = await getAttachments(makeOwaAccount('acc-owa-item'), [
+			partIdOf('att-item')
+		]);
+		expect(attachment.contentType).toBe('message/rfc822');
+		expect(attachment.content.toString()).toBe(eml);
 	});
 });

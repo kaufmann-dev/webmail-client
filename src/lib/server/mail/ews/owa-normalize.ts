@@ -28,6 +28,12 @@ const TEXT_VALUE_ELEMENTS = new Set([
 	'NewBodyContent'
 ]);
 
+/** CalendarItem members OWA names differently from their EWS elements. */
+const CALENDAR_ITEM_MEMBERS: Record<string, string> = {
+	ResponseType: 'MyResponseType',
+	FreeBusyType: 'LegacyFreeBusyStatus'
+};
+
 const OWA_TO_EWS_TYPE: Record<string, string> = {
 	MeetingRequestMessageType: 'MeetingRequest',
 	MeetingResponseMessageType: 'MeetingResponse',
@@ -70,6 +76,7 @@ function normalizeObject(obj: Record<string, unknown>, key?: string): unknown {
 		return { ResponseMessage: obj.Items.map((entry) => normalizeValue(entry)) };
 	}
 	const out: XmlNode = {};
+	const renames = contractType(obj, '') === 'CalendarItem' ? CALENDAR_ITEM_MEMBERS : {};
 	for (const [prop, raw] of Object.entries(obj)) {
 		if (prop === '__type' || raw === undefined || raw === null) continue;
 		if (key && TEXT_VALUE_ELEMENTS.has(key) && prop === 'Value') {
@@ -97,7 +104,7 @@ function normalizeObject(obj: Record<string, unknown>, key?: string): unknown {
 			out[prop] = { [wrapper]: raw.map((entry) => normalizeValue(entry)) };
 			continue;
 		}
-		out[prop] = normalizeValue(raw, prop);
+		out[renames[prop] ?? prop] = normalizeValue(raw, prop);
 	}
 	return out;
 }

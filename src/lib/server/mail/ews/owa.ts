@@ -31,8 +31,10 @@ const sessions = new Map<string, OwaSession>();
 const pendingLogins = new Map<string, Promise<OwaSession>>();
 
 export function forgetOwaSession(accountId: string): void {
+	const session = sessions.get(accountId);
 	sessions.delete(accountId);
 	pendingLogins.delete(accountId);
+	if (session) void signOutOwa(session);
 }
 
 /** Short network failure reason from a `fetch` error, including `cause.message` when `code` is absent. */
@@ -145,6 +147,15 @@ export async function signInOwa(target: OwaTarget): Promise<OwaSession> {
 		}
 		if (page.status >= 300 && page.status < 400) {
 			const loc = page.headers.get('location');
+			// Exchange accepted the password but could not open the mailbox, e.g.
+			// MapiExceptionSessionLimit when too many sessions are open.
+			if (loc && /\/errorfe\.aspx/i.test(loc)) {
+				const reason = new URL(loc, base).searchParams;
+				throw new MailError(
+					`Exchange OWA could not open the mailbox (${reason.get('inex') || reason.get('owaError') || 'server error'}).`,
+					502
+				);
+			}
 			nextUrl = loc ? sameOriginUrl(nextUrl, loc) : null;
 		} else {
 			nextUrl = null;
@@ -157,6 +168,17 @@ export async function signInOwa(target: OwaTarget): Promise<OwaSession> {
 		);
 	}
 	return { server: target.server, user: target.user, cookies, canary };
+}
+
+/**
+ * Ends an OWA session on the server. Exchange otherwise keeps its mailbox sessions open until
+ * they time out, and a mailbox allows only a few dozen (`MapiExceptionSessionLimit`).
+ */
+async function signOutOwa(session: OwaSession): Promise<void> {
+	await safeFetch(`https://${session.server}/owa/logoff.owa`, {
+		method: 'GET',
+		headers: { Cookie: cookieHeader(session.cookies) }
+	}).catch(() => {});
 }
 
 function getSession(accountId: string, target: OwaTarget): Promise<OwaSession> {
@@ -279,6 +301,8 @@ export async function testOwaOperation(
 	} catch (error) {
 		if (error instanceof OwaSessionExpiredError) throw new OwaSignInError();
 		throw error;
+	} finally {
+		await signOutOwa(session);
 	}
 }
 

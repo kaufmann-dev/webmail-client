@@ -154,13 +154,13 @@ async function getAttachmentNodes(account: MailAccount, ids: string[]): Promise<
 		return { node, item: !file };
 	});
 	if (account.exchangeTransport === 'owa') {
+		// OWA's GetAttachment leaves out the MIME source of attached items; its download serves them as .eml.
 		await Promise.all(
 			nodes.map(async (entry, index) => {
-				if (!entry.item && !text(entry.node.Content)) {
-					entry.node.Content = (await fetchOwaFileAttachment(account, ids[index])).toString(
-						'base64'
-					);
-				}
+				if (attachmentContent(entry).length) return;
+				const content = (await fetchOwaFileAttachment(account, ids[index])).toString('base64');
+				if (entry.item) entry.node.Message = { MimeContent: content };
+				else entry.node.Content = content;
 			})
 		);
 	}

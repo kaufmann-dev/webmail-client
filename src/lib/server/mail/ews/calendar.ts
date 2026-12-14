@@ -198,11 +198,15 @@ const ATTENDEE_LISTS = [
  */
 export function eventDetailOf(accountId: string, node: XmlNode): EventDetail {
 	const event = eventOf(accountId, node);
+	// The organizer may be listed among the attendees too, answering `Organizer` or (OWA) `Unknown`.
+	const organizer = mailboxes(child(node, 'Organizer'))[0]?.address.toLowerCase();
 	const attendees = ATTENDEE_LISTS.flatMap(([element, role]) =>
 		list(child(node, element)?.Attendee).flatMap((attendee): EventAttendee[] => {
 			const response = text(attendee.ResponseType);
 			const [address] = mailboxes(attendee);
-			if (!address || response === 'Organizer') return [];
+			if (!address || response === 'Organizer' || address.address.toLowerCase() === organizer) {
+				return [];
+			}
 			const status = event.organizedByYou ? (ANSWERS[response] ?? 'needs-action') : null;
 			const replied = status && status !== 'needs-action';
 			return [

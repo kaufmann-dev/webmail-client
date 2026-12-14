@@ -299,7 +299,7 @@ export function findItems(
 			(aqs ? `<m:QueryString>${escapeXml(aqs)}</m:QueryString>` : '') +
 			'</m:FindItem>',
 		action: 'FindItem',
-		owa: owa.findItems(folder, filters, aqs, offset, limit)
+		owa: owa.findItems(folder, filters, offset, limit)
 	};
 }
 

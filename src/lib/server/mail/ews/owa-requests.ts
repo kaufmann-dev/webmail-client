@@ -11,7 +11,9 @@ const FIELD_URI_OVERRIDES: Record<string, string> = {
 	'item:LastModifiedTime': 'ItemLastModifiedTime',
 	'item:ParentFolderId': 'ItemParentId',
 	'folder:DisplayName': 'FolderDisplayName',
-	'folder:ParentFolderId': 'ParentFolderId'
+	'folder:ParentFolderId': 'ParentFolderId',
+	// `Location` is accepted but never returned; the location arrives as CalendarItem.Location.
+	'calendar:Location': 'EnhancedLocation'
 };
 
 /** Maps an EWS XML `FieldURI` (`item:Subject`) to Exchange's C# `PropertyUriEnum` name. */
@@ -33,6 +35,11 @@ function extendedTag(tag: string, propertyType: string) {
 
 const FLAG_STATUS = extendedTag('0x1090', 'Integer');
 const HIDDEN = extendedTag('0x10F4', 'Boolean');
+/** PidTagSentRepresentingName and SMTP address (the From header), PidTagSenderName and SMTP address. */
+const FROM = ['0x0042', '0x5D02', '0x0C1A', '0x5D01'].map((tag) => extendedTag(tag, 'String'));
+/** PidTagDisplayTo and PidTagDisplayCc: the recipients' names. */
+const DISPLAY_TO = extendedTag('0x0E04', 'String');
+const DISPLAY_CC = extendedTag('0x0E03', 'String');
 const CLEAN_GLOBAL_OBJECT_ID = {
 	__type: 'ExtendedPropertyUri:#Exchange',
 	DistinguishedPropertySetId: 'Meeting',
@@ -195,8 +202,46 @@ function starredWanted(filters: MessageFilters): boolean | undefined {
 	return filters.starred ?? (filters.filter === 'starred' ? true : undefined);
 }
 
+function contains(path: Record<string, unknown>, value: string) {
+	return {
+		__type: 'Contains:#Exchange',
+		Item: path,
+		Constant: { __type: 'Constant:#Exchange', Value: value },
+		ContainmentMode: 'Substring',
+		ContainmentComparison: 'IgnoreCase'
+	};
+}
+
+/** One condition per word or quoted phrase, each found in at least one of the properties. */
+function textConditions(value: string | undefined, paths: Record<string, unknown>[]) {
+	const terms = (value?.match(/"[^"]+"|[^\s"]+/g) ?? [])
+		.map((term) => term.replace(/"/g, '').trim())
+		.filter(Boolean);
+	return terms.map((term) =>
+		paths.length === 1
+			? contains(paths[0], term)
+			: { __type: 'Or:#Exchange', Items: paths.map((path) => contains(path, term)) }
+	);
+}
+
+/**
+ * The filters as a restriction. Text searches are substring matches too: OWA accepts an AQS
+ * QueryString but answers it with an empty search folder.
+ */
 function restriction(filters: MessageFilters): Record<string, unknown> | null {
-	const conditions: Record<string, unknown>[] = [];
+	const subject = propertyUri('item:Subject');
+	const conditions: Record<string, unknown>[] = [
+		...textConditions(filters.query, [
+			subject,
+			propertyUri('item:Body'),
+			...FROM,
+			DISPLAY_TO,
+			DISPLAY_CC
+		]),
+		...textConditions(filters.from, FROM),
+		...textConditions(filters.to, [DISPLAY_TO]),
+		...textConditions(filters.subject, [subject])
+	];
 	const unread = unreadWanted(filters);
 	if (unread !== undefined) {
 		conditions.push(compare('IsEqualTo', propertyUri('message:IsRead'), String(!unread)));
@@ -243,11 +288,10 @@ export function findByMessageId(folder: string, messageId: string): Record<strin
 export function findItems(
 	folder: string,
 	filters: MessageFilters,
-	aqs: string | null,
 	offset: number,
 	limit: number
 ): Record<string, unknown> {
-	const where = aqs ? null : restriction(filters);
+	const where = restriction(filters);
 	return envelope('FindItem', {
 		Traversal: 'Shallow',
 		ItemShape: {
@@ -264,8 +308,7 @@ export function findItems(
 				Path: propertyUri('item:DateTimeReceived')
 			}
 		],
-		ParentFolderIds: [folderId(folder)],
-		...(aqs ? { QueryString: { __type: 'QueryStringType:#Exchange', Value: aqs } } : {})
+		ParentFolderIds: [folderId(folder)]
 	});
 }
 
@@ -286,12 +329,12 @@ export function getItems(
 	});
 }
 
+/**
+ * File attachments with their content. OWA refuses any AttachmentShape, so attached items come
+ * without their MIME source (`fetchOwaFileAttachment` serves them as .eml).
+ */
 export function getAttachments(ids: string[]): Record<string, unknown> {
 	return envelope('GetAttachment', {
-		AttachmentShape: {
-			__type: 'AttachmentResponseShapeType:#Exchange',
-			IncludeMimeContent: true
-		},
 		AttachmentIds: ids.map((Id) => ({ __type: 'AttachmentId:#Exchange', Id }))
 	});
 }
