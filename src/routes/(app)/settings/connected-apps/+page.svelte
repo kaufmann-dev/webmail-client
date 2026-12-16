@@ -19,9 +19,6 @@
 	const saving = new SvelteSet<string>();
 	const apps = $derived(data.apps.filter((app) => !revoked.has(app.clientId)));
 	const longDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-	const claudeCode = $derived(`claude mcp add -s user --transport http mail ${data.mcpUrl}`);
-	const codex = $derived(`codex mcp add mail --url ${data.mcpUrl}`);
-	const agy = $derived(`agy mcp add mail ${data.mcpUrl}`);
 
 	async function revoke(clientId: string) {
 		if (revoked.has(clientId)) return;
@@ -43,38 +40,12 @@
 	<div class="flex flex-col gap-1">
 		<h1 id="connect" class="text-xl font-semibold">Connect an app</h1>
 		<p class="text-sm text-muted-foreground">
-			Add this URL as a remote MCP server (Streamable HTTP). The app opens a browser window where
-			you sign in with Pocket ID and choose the mail accounts it may use. No API key is needed.
+			Add this URL as a remote MCP server (Streamable HTTP) in your AI agent. It opens a browser
+			window where you sign in with Pocket ID and choose the mail accounts it may use. No API key is
+			needed.
 		</p>
 	</div>
 	<CopyField value={data.mcpUrl} label="MCP URL" />
-	<dl class="flex flex-col gap-4 text-sm">
-		<div class="flex flex-col gap-2">
-			<dt class="font-medium">Claude Code</dt>
-			<dd class="flex flex-col gap-2">
-				<CopyField value={claudeCode} label="Claude Code command" />
-				<span class="text-muted-foreground">
-					Then run <code>/mcp</code> and choose Authenticate.
-				</span>
-			</dd>
-		</div>
-		<div class="flex flex-col gap-2">
-			<dt class="font-medium">Codex</dt>
-			<dd class="flex flex-col gap-2">
-				<CopyField value={codex} label="Codex command" />
-				<span class="text-muted-foreground">Then run <code>codex mcp login mail</code>.</span>
-			</dd>
-		</div>
-		<div class="flex flex-col gap-2">
-			<dt class="font-medium">Antigravity CLI (<code>agy</code>)</dt>
-			<dd class="flex flex-col gap-2">
-				<CopyField value={agy} label="Antigravity CLI command" />
-				<span class="text-muted-foreground">
-					Then run <code>/mcp</code>, select the server, and choose Authenticate.
-				</span>
-			</dd>
-		</div>
-	</dl>
 </section>
 
 <section class="flex flex-col gap-4" aria-labelledby="apps">
@@ -158,7 +129,7 @@
 	{:else}
 		<div class="flex flex-col gap-2 rounded-lg border p-4 text-sm">
 			<p class="font-medium">No apps connected yet</p>
-			<p class="text-muted-foreground">Connect one with the steps above.</p>
+			<p class="text-muted-foreground">Add the MCP URL above to an AI agent to connect one.</p>
 		</div>
 	{/each}
 </section>

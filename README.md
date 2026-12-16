@@ -46,16 +46,9 @@ authenticated SMTP for the mailbox.
 
 ## MCP Server
 
-Add `https://<your-domain>/mcp` as a custom connector in Claude or ChatGPT, or use a terminal:
-
-```bash
-claude mcp add -s user --transport http mail https://<your-domain>/mcp   # then /mcp → Authenticate
-codex mcp add mail --url https://<your-domain>/mcp && codex mcp login mail
-agy mcp add mail https://<your-domain>/mcp                               # then /mcp → Authenticate
-```
-
-You choose the access per mail account when connecting, and can change or revoke it any time in
-**Settings → Connected apps**:
+Add `https://<your-domain>/mcp` as a remote MCP server in your AI agent; it opens a browser window
+for sign-in. You choose the access per mail account when connecting, and can change or revoke it any
+time in **Settings → Connected apps**:
 
 | Level           | The app can                                                           |
 | --------------- | --------------------------------------------------------------------- |
