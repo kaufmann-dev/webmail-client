@@ -177,59 +177,60 @@
 							<Input id="name-{account.id}" name="displayName" value={account.displayName} />
 						</div>
 					</div>
-					<div class="grid gap-1.5">
-						<Label for="color-{account.id}">Color</Label>
-						<div class="flex items-center gap-2">
-							<AccountSwatch color={account.color} />
+					<div class="grid items-start gap-4 sm:grid-cols-3">
+						<div class="grid gap-1.5">
+							<Label for="color-{account.id}">Color</Label>
+							<div class="flex items-center gap-2">
+								<AccountSwatch color={account.color} />
+								<NativeSelect
+									id="color-{account.id}"
+									name="color"
+									value={account.color}
+									class="min-w-0 flex-1 capitalize"
+								>
+									{#each ACCOUNT_COLORS as color (color)}
+										<NativeSelectOption value={color}>{color}</NativeSelectOption>
+									{/each}
+								</NativeSelect>
+							</div>
+						</div>
+						<div class="grid gap-1.5">
+							<Label for="font-{account.id}">Font</Label>
 							<NativeSelect
-								id="color-{account.id}"
-								name="color"
-								value={account.color}
-								class="w-40 capitalize"
+								id="font-{account.id}"
+								name="font"
+								value={account.font ?? ''}
+								onchange={(event) => {
+									const value = event.currentTarget.value;
+									fonts[account.id] = isMailFont(value) ? value : null;
+								}}
+								class="w-full"
 							>
-								{#each ACCOUNT_COLORS as color (color)}
-									<NativeSelectOption value={color}>{color}</NativeSelectOption>
+								<NativeSelectOption value="">Default (no font)</NativeSelectOption>
+								{#each Object.entries(MAIL_FONTS) as [key, font] (key)}
+									<NativeSelectOption value={key}>{font.label}</NativeSelectOption>
 								{/each}
 							</NativeSelect>
+							<p class="text-xs text-muted-foreground">
+								Default leaves the font to the recipient's mail program.
+							</p>
 						</div>
-					</div>
-					<div class="grid gap-1.5">
-						<Label for="font-{account.id}">Font</Label>
-						<NativeSelect
-							id="font-{account.id}"
-							name="font"
-							value={account.font ?? ''}
-							onchange={(event) => {
-								const value = event.currentTarget.value;
-								fonts[account.id] = isMailFont(value) ? value : null;
-							}}
-							class="w-56"
-						>
-							<NativeSelectOption value="">Default (no font)</NativeSelectOption>
-							{#each Object.entries(MAIL_FONTS) as [key, font] (key)}
-								<NativeSelectOption value={key}>{font.label}</NativeSelectOption>
-							{/each}
-						</NativeSelect>
-						<p class="text-xs text-muted-foreground">
-							Default leaves the font to the recipient's mail program.
-						</p>
-					</div>
-					<div class="grid gap-1.5">
-						<Label for="reply-style-{account.id}">Reply style</Label>
-						<NativeSelect
-							id="reply-style-{account.id}"
-							name="replyStyle"
-							value={account.replyStyle}
-							class="w-56"
-						>
-							{#each REPLY_STYLES as style (style)}
-								<NativeSelectOption value={style}>{REPLY_STYLE_LABELS[style]}</NativeSelectOption>
-							{/each}
-						</NativeSelect>
-						<p class="text-xs text-muted-foreground">
-							How replies and forwards show the original message. Outlook uses its header block and
-							AW: / WG: subjects.
-						</p>
+						<div class="grid gap-1.5">
+							<Label for="reply-style-{account.id}">Reply style</Label>
+							<NativeSelect
+								id="reply-style-{account.id}"
+								name="replyStyle"
+								value={account.replyStyle}
+								class="w-full"
+							>
+								{#each REPLY_STYLES as style (style)}
+									<NativeSelectOption value={style}>{REPLY_STYLE_LABELS[style]}</NativeSelectOption>
+								{/each}
+							</NativeSelect>
+							<p class="text-xs text-muted-foreground">
+								How replies and forwards show the original message.
+							</p>
+						</div>
 					</div>
 					<div class="grid gap-1.5">
 						<Label>Signature</Label>
