@@ -393,14 +393,19 @@
 						{#if account}
 							<span class="flex min-w-0 items-center gap-2">
 								<AccountSwatch color={account.color} />
-								<span class="max-w-1/2 shrink-0 truncate">{account.displayName}</span>
+								<span class="max-w-1/2 shrink-0 truncate sm:min-w-32">{account.displayName}</span>
 								<span class="truncate text-muted-foreground">{account.email}</span>
 							</span>
 						{/if}
 					</Select.Trigger>
 					<Select.Content class="w-(--bits-select-anchor-width)">
+						<!-- The names and addresses line up with those in the closed field. -->
 						{#each accounts as option (option.id)}
-							<Select.Item value={option.id} label="{option.displayName} {option.email}">
+							<Select.Item
+								value={option.id}
+								label="{option.displayName} {option.email}"
+								class="pl-3"
+							>
 								<span class="flex min-w-0 items-center gap-2">
 									<AccountSwatch color={option.color} />
 									<!-- On phones the address has its own line, so it is never cut off. -->
