@@ -265,6 +265,9 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   or focus: the open message, current folder, active filter and tabs, primary buttons, checked
   checkboxes, and the focus outline. Nothing else is blue.
 - Other color appears only as account colors (`--account-*`), always next to the account label.
+  There are seven (`ACCOUNT_COLORS`), as many as stay clearly distinct; `neutral` is black on light
+  and white on dark. Menus that pick an account or its color show the squares, so they use `Select`,
+  not `NativeSelect`.
 - Icon buttons explain themselves on hover with `TooltipButton` (`src/lib/components/tooltip-button.svelte`,
   `shortcut` for a keyboard key), not `title`. They still need an `sr-only` or `aria-label` name.
 - User actions show their result at once and finish in the background (`postAction` in

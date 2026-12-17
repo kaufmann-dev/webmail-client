@@ -164,7 +164,9 @@ async function nextPlacement(userId: string): Promise<{ sortOrder: number; color
 	const used = new Set(existing.map((a) => a.color));
 	return {
 		sortOrder: existing.reduce((max, a) => Math.max(max, a.sortOrder + 1), 0),
-		color: ACCOUNT_COLORS.find((c) => !used.has(c)) ?? ACCOUNT_COLORS[existing.length % 8]
+		color:
+			ACCOUNT_COLORS.find((c) => !used.has(c)) ??
+			ACCOUNT_COLORS[existing.length % ACCOUNT_COLORS.length]
 	};
 }
 

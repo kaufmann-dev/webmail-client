@@ -12,15 +12,15 @@ export const PROVIDER_LABELS: Record<Provider, string> = {
 	exchange: 'Exchange'
 };
 
+/** In the order new accounts get them. Only as many as stay clearly distinct (see `layout.css`). */
 export const ACCOUNT_COLORS = [
 	'blue',
-	'green',
-	'orange',
-	'purple',
 	'red',
-	'teal',
+	'green',
+	'yellow',
+	'purple',
 	'pink',
-	'gray'
+	'neutral'
 ] as const;
 export type AccountColor = (typeof ACCOUNT_COLORS)[number];
 

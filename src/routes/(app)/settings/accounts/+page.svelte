@@ -19,6 +19,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { NativeSelect, NativeSelectOption } from '#lib/components/ui/native-select/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { postAction } from '#lib/form-action.js';
 	import { isMailFont, MAIL_FONTS, type MailFont } from '#lib/html.js';
 	import {
@@ -26,6 +27,7 @@
 		PROVIDER_LABELS,
 		REPLY_STYLE_LABELS,
 		REPLY_STYLES,
+		type AccountColor,
 		type AccountSummary
 	} from '#lib/mail-types.js';
 
@@ -34,6 +36,8 @@
 	let removing = $state<AccountSummary | null>(null);
 	// Fonts chosen but not yet saved, so the signature editor shows them.
 	let fonts = $state<Record<string, MailFont | null>>({});
+	// The same for colors, so the closed menu shows the chosen one.
+	let colors = $state<Record<string, AccountColor>>({});
 	// Removing and reordering show at once and are saved in the background.
 	const removed = new SvelteSet<string>();
 	let localOrder = $state<string[] | null>(null);
@@ -180,19 +184,32 @@
 					<div class="grid gap-4 sm:grid-cols-3">
 						<div class="grid gap-1.5">
 							<Label for="color-{account.id}">Color</Label>
-							<div class="flex items-center gap-2">
-								<AccountSwatch color={account.color} />
-								<NativeSelect
+							<Select.Root
+								type="single"
+								name="color"
+								bind:value={
+									() => colors[account.id] ?? account.color,
+									(value) => (colors[account.id] = value as AccountColor)
+								}
+							>
+								{@const chosen = colors[account.id] ?? account.color}
+								<Select.Trigger
 									id="color-{account.id}"
-									name="color"
-									value={account.color}
-									class="min-w-0 flex-1 capitalize"
+									class="w-full min-w-0 capitalize"
+									aria-label="Color: {chosen}"
 								>
+									<span class="flex items-center gap-2">
+										<AccountSwatch color={chosen} />{chosen}
+									</span>
+								</Select.Trigger>
+								<Select.Content class="w-(--bits-select-anchor-width)">
 									{#each ACCOUNT_COLORS as color (color)}
-										<NativeSelectOption value={color}>{color}</NativeSelectOption>
+										<Select.Item value={color} label={color} class="pl-3 capitalize">
+											<span class="flex items-center gap-2"><AccountSwatch {color} />{color}</span>
+										</Select.Item>
 									{/each}
-								</NativeSelect>
-							</div>
+								</Select.Content>
+							</Select.Root>
 						</div>
 						<div class="grid gap-1.5">
 							<Label for="font-{account.id}">Font</Label>

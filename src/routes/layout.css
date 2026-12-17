@@ -29,15 +29,16 @@
 	--selected: oklch(0.95 0.025 255);
 	--selected-foreground: oklch(0.45 0.17 255);
 	--radius: 0.375rem;
-	/* Account identification colors; always shown next to the account label. */
-	--account-blue: oklch(0.52 0.2 275);
-	--account-green: oklch(0.55 0.15 150);
-	--account-orange: oklch(0.62 0.18 50);
-	--account-purple: oklch(0.52 0.2 300);
-	--account-red: oklch(0.55 0.22 25);
-	--account-teal: oklch(0.55 0.1 200);
-	--account-pink: oklch(0.58 0.2 350);
-	--account-gray: oklch(0.5 0 0);
+	/* Account identification colors; always shown next to the account label. Hue and lightness are
+	   chosen together so that every pair is at least 0.24 apart in OKLab, in both themes. Another
+	   hue would bring them closer, and so would a gray: neutral is black or white. */
+	--account-red: oklch(0.46 0.18 22);
+	--account-yellow: oklch(0.66 0.12 88);
+	--account-green: oklch(0.42 0.13 142);
+	--account-blue: oklch(0.66 0.17 255);
+	--account-purple: oklch(0.42 0.23 296);
+	--account-pink: oklch(0.68 0.29 335);
+	--account-neutral: oklch(0.18 0 0);
 }
 
 .dark {
@@ -61,14 +62,13 @@
 	--ring: oklch(0.6 0.13 255);
 	--selected: oklch(0.28 0.05 255);
 	--selected-foreground: oklch(0.85 0.08 255);
-	--account-blue: oklch(0.72 0.15 275);
-	--account-green: oklch(0.75 0.15 150);
-	--account-orange: oklch(0.78 0.15 60);
-	--account-purple: oklch(0.72 0.15 300);
-	--account-red: oklch(0.7 0.18 25);
-	--account-teal: oklch(0.75 0.1 200);
-	--account-pink: oklch(0.75 0.15 350);
-	--account-gray: oklch(0.7 0 0);
+	--account-red: oklch(0.58 0.22 22);
+	--account-yellow: oklch(0.76 0.14 80);
+	--account-green: oklch(0.86 0.27 142);
+	--account-blue: oklch(0.68 0.17 255);
+	--account-purple: oklch(0.58 0.29 308);
+	--account-pink: oklch(0.78 0.19 335);
+	--account-neutral: oklch(1 0 0);
 }
 
 @theme inline {
