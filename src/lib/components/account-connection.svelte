@@ -137,7 +137,7 @@
 								id="transport-{account.id}"
 								name="transport"
 								bind:value={transport}
-								class="w-72 max-w-full"
+								class="w-full"
 							>
 								{#each EXCHANGE_TRANSPORTS as option (option)}
 									<NativeSelectOption value={option}>
@@ -146,31 +146,37 @@
 								{/each}
 							</NativeSelect>
 						</div>
-						<div class="grid gap-4 sm:grid-cols-2">
-							<div class="grid gap-1.5 self-start">
-								<Label for="server-{account.id}">Server</Label>
-								<Input
-									id="server-{account.id}"
-									name="server"
-									bind:value={server}
-									required
-									autocomplete="off"
-									placeholder="webmail.example.org"
-								/>
+						<div class="grid gap-1.5">
+							<div class="grid gap-4 sm:grid-cols-2">
+								<div class="grid gap-1.5">
+									<Label for="server-{account.id}">Server</Label>
+									<Input
+										id="server-{account.id}"
+										name="server"
+										bind:value={server}
+										required
+										autocomplete="off"
+										placeholder="webmail.example.org"
+									/>
+								</div>
+								<div class="grid gap-1.5">
+									<Label for="username-{account.id}">User name</Label>
+									<Input
+										id="username-{account.id}"
+										name="username"
+										bind:value={username}
+										autocomplete="off"
+										placeholder="DOMAIN\user"
+										aria-describedby="username-hint-{account.id}"
+									/>
+								</div>
 							</div>
-							<div class="grid gap-1.5 self-start">
-								<Label for="username-{account.id}">User name</Label>
-								<Input
-									id="username-{account.id}"
-									name="username"
-									bind:value={username}
-									autocomplete="off"
-									placeholder="DOMAIN\user"
-								/>
-								<p class="text-xs text-muted-foreground">
-									Leave empty to sign in with {account.email}.
-								</p>
-							</div>
+							<p
+								id="username-hint-{account.id}"
+								class="text-xs wrap-anywhere text-muted-foreground"
+							>
+								Leave the user name empty to sign in with {account.email}.
+							</p>
 						</div>
 					{/if}
 					<div class="grid gap-1.5">
