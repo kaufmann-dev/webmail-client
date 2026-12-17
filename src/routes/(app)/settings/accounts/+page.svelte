@@ -177,7 +177,7 @@
 							<Input id="name-{account.id}" name="displayName" value={account.displayName} />
 						</div>
 					</div>
-					<div class="grid items-start gap-4 sm:grid-cols-3">
+					<div class="grid gap-4 sm:grid-cols-3">
 						<div class="grid gap-1.5">
 							<Label for="color-{account.id}">Color</Label>
 							<div class="flex items-center gap-2">
@@ -211,9 +211,6 @@
 									<NativeSelectOption value={key}>{font.label}</NativeSelectOption>
 								{/each}
 							</NativeSelect>
-							<p class="text-xs text-muted-foreground">
-								Default leaves the font to the recipient's mail program.
-							</p>
 						</div>
 						<div class="grid gap-1.5">
 							<Label for="reply-style-{account.id}">Reply style</Label>
@@ -227,9 +224,6 @@
 									<NativeSelectOption value={style}>{REPLY_STYLE_LABELS[style]}</NativeSelectOption>
 								{/each}
 							</NativeSelect>
-							<p class="text-xs text-muted-foreground">
-								How replies and forwards show the original message.
-							</p>
 						</div>
 					</div>
 					<div class="grid gap-1.5">
