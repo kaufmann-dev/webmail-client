@@ -3,7 +3,6 @@
 	import type { ResolvedPathname } from '$app/types';
 	import Archive from '@lucide/svelte/icons/archive';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-	import Download from '@lucide/svelte/icons/download';
 	import Forward from '@lucide/svelte/icons/forward';
 	import Inbox from '@lucide/svelte/icons/inbox';
 	import Mail from '@lucide/svelte/icons/mail';
@@ -13,13 +12,14 @@
 	import Star from '@lucide/svelte/icons/star';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import AccountSwatch from '#lib/components/account-swatch.svelte';
+	import AttachmentChip from '#lib/components/mail/attachment-chip.svelte';
 	import InvitationCard from '#lib/components/mail/invitation-card.svelte';
 	import MessageBody from '#lib/components/mail/message-body.svelte';
 	import MoveMenu from '#lib/components/mail/move-menu.svelte';
 	import TooltipButton from '#lib/components/tooltip-button.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
-	import { fileSize, formatAddress, longDate, senderName } from '#lib/format.js';
+	import { formatAddress, longDate, senderName } from '#lib/format.js';
 	import type {
 		AccountSummary,
 		FolderRole,
@@ -271,22 +271,7 @@
 					</h2>
 					<ul class="flex flex-wrap gap-2">
 						{#each detail.attachments as attachment (attachment.partId)}
-							<li>
-								<a
-									href={resolve('/api/messages/[ref]/attachments/[part]', {
-										ref: message.ref,
-										part: attachment.partId
-									})}
-									download={attachment.filename}
-									class="flex max-w-72 items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
-								>
-									<Download class="size-4 shrink-0" />
-									<span class="min-w-0 truncate">{attachment.filename}</span>
-									<span class="shrink-0 text-xs text-muted-foreground">
-										{fileSize(attachment.size)}
-									</span>
-								</a>
-							</li>
+							<AttachmentChip source={{ ref: message.ref, attachment }} />
 						{/each}
 					</ul>
 				</section>

@@ -1,5 +1,6 @@
 import { OfficeParser } from 'officeparser';
 import type { SupportedFileType } from 'officeparser';
+import { fileType, isPlainText } from '../../attachment-view';
 
 /**
  * Attachments as text for AI clients: plain text as it is, and documents (PDF, Office,
@@ -10,20 +11,6 @@ import type { SupportedFileType } from 'officeparser';
 
 const MAX_PARSED_BYTES = 25 * 1024 * 1024;
 const PARSE_TIMEOUT_MS = 30_000;
-
-const PLAIN_TYPES = /^text\/(?!html|rtf)|[/+](json|xml|csv)$|^text\/calendar$|^application\/ics$/;
-const PLAIN_EXTENSIONS = new Set([
-	'txt',
-	'csv',
-	'tsv',
-	'json',
-	'xml',
-	'ics',
-	'log',
-	'md',
-	'yaml',
-	'yml'
-]);
 
 const DOCUMENT_TYPES: Record<string, SupportedFileType> = {
 	'application/pdf': 'pdf',
@@ -56,12 +43,10 @@ type Kind = { plain: true } | { plain: false; fileType: SupportedFileType };
 
 /** How to read a file, by MIME type first, then by extension (mail often says octet-stream). */
 export function attachmentKind(filename: string, contentType: string): Kind | null {
-	const type = contentType.split(';', 1)[0].trim().toLowerCase();
-	const extension = filename.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? '';
-	const fileType = DOCUMENT_TYPES[type] ?? DOCUMENT_EXTENSIONS[extension];
-	if (fileType) return { plain: false, fileType };
-	if (PLAIN_TYPES.test(type) || PLAIN_EXTENSIONS.has(extension)) return { plain: true };
-	return null;
+	const { type, extension } = fileType(filename, contentType);
+	const document = DOCUMENT_TYPES[type] ?? DOCUMENT_EXTENSIONS[extension];
+	if (document) return { plain: false, fileType: document };
+	return isPlainText(filename, contentType) ? { plain: true } : null;
 }
 
 export async function attachmentText(file: {

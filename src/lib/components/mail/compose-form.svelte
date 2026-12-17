@@ -9,7 +9,6 @@
 	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import Send from '@lucide/svelte/icons/send';
-	import X from '@lucide/svelte/icons/x';
 	import AccountSwatch from '#lib/components/account-swatch.svelte';
 	import TooltipButton from '#lib/components/tooltip-button.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -19,8 +18,8 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { NativeSelect, NativeSelectOption } from '#lib/components/ui/native-select/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
+	import AttachmentChip from '#lib/components/mail/attachment-chip.svelte';
 	import HtmlEditor from '#lib/components/mail/html-editor.svelte';
-	import { fileSize } from '#lib/format.js';
 	import type {
 		AccountSummary,
 		AttachmentInfo,
@@ -536,37 +535,19 @@
 				{#if carried.length || files.length}
 					<ul class="flex flex-wrap gap-2" aria-label="Attachments">
 						{#each carried as attachment (attachment.partId)}
-							<li class="flex max-w-72 items-center gap-2 rounded-md border px-2 py-1 text-sm">
-								<span class="min-w-0 truncate">{attachment.filename}</span>
-								<span class="shrink-0 text-xs text-muted-foreground">
-									{fileSize(attachment.size)}
-								</span>
-								<button
-									type="button"
-									class="shrink-0"
-									aria-label="Remove {attachment.filename}"
-									onclick={() => {
-										carried = carried.filter((a) => a !== attachment);
-										dirty = true;
-									}}
-								>
-									<X class="size-4" />
-								</button>
-							</li>
+							<AttachmentChip
+								source={{ ref: carriedRef, attachment }}
+								onremove={() => {
+									carried = carried.filter((a) => a !== attachment);
+									dirty = true;
+								}}
+							/>
 						{/each}
 						{#each files as file, index (index)}
-							<li class="flex max-w-72 items-center gap-2 rounded-md border px-2 py-1 text-sm">
-								<span class="min-w-0 truncate">{file.name}</span>
-								<span class="shrink-0 text-xs text-muted-foreground">{fileSize(file.size)}</span>
-								<button
-									type="button"
-									class="shrink-0"
-									aria-label="Remove {file.name}"
-									onclick={() => (files = files.filter((_, i) => i !== index))}
-								>
-									<X class="size-4" />
-								</button>
-							</li>
+							<AttachmentChip
+								source={{ file }}
+								onremove={() => (files = files.filter((_, i) => i !== index))}
+							/>
 						{/each}
 					</ul>
 				{/if}

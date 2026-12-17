@@ -16,7 +16,8 @@ Mail stays with your provider. The app stores only settings and encrypted accoun
 | Accounts    | One inbox for all accounts, a single account, or any combination                          |
 | Lists       | Grouped by date, search, unread and starred filters, multi-select, drag to a folder       |
 | Folders     | Create, rename, move, and delete                                                          |
-| Reading     | Conversation view; scripts never run, and remote images stay blocked in Spam              |
+| Reading     | Conversation view; PDFs, images, and text attachments open in a browser tab               |
+| Privacy     | Scripts in messages never run, and remote images stay blocked in Spam                     |
 | Writing     | Formatting, images, attachments, drafts, reply, reply all, forward, signature per account |
 | Invitations | Accept, Maybe, or Decline                                                                 |
 | Meetings    | Send invitations; Exchange also adds them to your calendar and finds free times           |
