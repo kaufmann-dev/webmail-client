@@ -36,8 +36,7 @@
 	--account-red: #fc413d;
 	--account-green: #00af57;
 	--account-yellow: #fec700;
-	--account-purple: #9126d9;
-	--account-pink: #ff78d8;
+	--account-purple: #b545e0;
 	--account-neutral: #121212;
 }
 
@@ -63,7 +62,6 @@
 	--selected: oklch(0.28 0.05 255);
 	--selected-foreground: oklch(0.85 0.08 255);
 	/* The other account colors stay the same, so accounts look alike in both themes. */
-	--account-purple: #a838f5;
 	--account-neutral: #ffffff;
 }
 

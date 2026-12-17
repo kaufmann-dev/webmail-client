@@ -13,15 +13,7 @@ export const PROVIDER_LABELS: Record<Provider, string> = {
 };
 
 /** In the order new accounts get them. Only as many as stay clearly distinct (see `layout.css`). */
-export const ACCOUNT_COLORS = [
-	'blue',
-	'red',
-	'green',
-	'yellow',
-	'purple',
-	'pink',
-	'neutral'
-] as const;
+export const ACCOUNT_COLORS = ['blue', 'red', 'green', 'yellow', 'purple', 'neutral'] as const;
 export type AccountColor = (typeof ACCOUNT_COLORS)[number];
 
 /** MCP access levels, each including the ones before it. */
