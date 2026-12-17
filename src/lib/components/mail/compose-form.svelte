@@ -387,7 +387,7 @@
 				>
 					<Select.Trigger
 						id="from"
-						class="w-full min-w-0"
+						class="w-full min-w-0 text-left"
 						aria-label={account && `From: ${account.displayName}, ${account.email}`}
 					>
 						{#if account}
@@ -404,7 +404,7 @@
 							<Select.Item
 								value={option.id}
 								label="{option.displayName} {option.email}"
-								class="pl-3"
+								class="pl-3 [&>span:last-child]:min-w-0 [&>span:last-child]:shrink"
 							>
 								<span class="flex min-w-0 items-center gap-2">
 									<AccountSwatch color={option.color} />
