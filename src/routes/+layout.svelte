@@ -15,6 +15,7 @@
 
 <ModeWatcher />
 <Toaster />
-<Tooltip.Provider>
+<!-- Focus that returns to a button after a tap, such as when a drawer closes, shows no tooltip. -->
+<Tooltip.Provider ignoreNonKeyboardFocus>
 	{@render children()}
 </Tooltip.Provider>

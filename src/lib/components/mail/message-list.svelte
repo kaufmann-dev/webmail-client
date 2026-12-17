@@ -102,9 +102,11 @@
 <div role="region" aria-label="Messages">
 	{#each groups as group, index (group.messages[0].ref)}
 		<section aria-labelledby="date-group-{index}" class="border-t first:border-t-0">
+			<!-- Pinned one pixel above the edge: at some scroll positions rounding leaves a gap there,
+			     which would show the messages behind. -->
 			<h2
 				id="date-group-{index}"
-				class="sticky top-0 z-10 border-b bg-muted px-3 py-1.5 text-xs font-semibold"
+				class="sticky -top-px z-10 border-b bg-muted px-3 py-1.5 text-xs font-semibold"
 			>
 				{group.label}
 			</h2>

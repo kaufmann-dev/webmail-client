@@ -387,7 +387,7 @@
 				>
 					<Select.Trigger
 						id="from"
-						class="w-full"
+						class="w-full min-w-0"
 						aria-label={account && `From: ${account.displayName}, ${account.email}`}
 					>
 						{#if account}

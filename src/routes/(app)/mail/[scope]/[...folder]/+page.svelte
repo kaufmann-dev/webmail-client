@@ -810,7 +810,8 @@
 			</div>
 		</div>
 
-		<div class="relative min-h-0 flex-1 overflow-y-auto">
+		<!-- `isolate` keeps the pinned date headers below the scrollbar, which iOS draws over the list. -->
+		<div class="relative isolate min-h-0 flex-1 overflow-y-auto">
 			{#each (list?.errors ?? []).filter( (f) => shownAccount(f.accountId) ) as failure (failure.accountId)}
 				<p class="border-b bg-muted px-3 py-2 text-sm wrap-anywhere" role="status">
 					{failure.message}
