@@ -9,6 +9,7 @@
 	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
 	import Paperclip from '@lucide/svelte/icons/paperclip';
 	import Send from '@lucide/svelte/icons/send';
+	import { isEmail, parseRecipients, recipientText } from '#lib/addresses.js';
 	import AccountSwatch from '#lib/components/account-swatch.svelte';
 	import TooltipButton from '#lib/components/tooltip-button.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -20,6 +21,7 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import AttachmentChip from '#lib/components/mail/attachment-chip.svelte';
 	import HtmlEditor from '#lib/components/mail/html-editor.svelte';
+	import RecipientField from '#lib/components/mail/recipient-field.svelte';
 	import type {
 		AccountSummary,
 		AttachmentInfo,
@@ -41,6 +43,9 @@
 	let carriedRef = $state(initial.carriedRef);
 	let carried = $state<AttachmentInfo[]>(initial.carried);
 	let files = $state<File[]>(unsent?.files ?? []);
+	let to = $state(initial.to);
+	let cc = $state(initial.cc);
+	let bcc = $state(initial.bcc);
 	let showCopies = $state(Boolean(initial.cc || initial.bcc));
 	let dirty = $state(Boolean(unsent));
 	// Sending and discarding close the editor, which stays until the page behind it has loaded.
@@ -53,6 +58,7 @@
 	let editor = $state<HtmlEditor | null>(null);
 
 	const account = $derived(accounts.find((a) => a.id === accountId));
+	const ownDomain = $derived(account?.email.split('@').at(-1) ?? '');
 
 	// A meeting invitation: To are required attendees, Cc optional ones. The form edits the date
 	// and times in the browser's time zone and sends them as instants.
@@ -163,6 +169,16 @@
 			error = meeting ? 'Add at least one attendee.' : 'Add at least one recipient.';
 			cancel();
 			return;
+		}
+		if (kind !== 'discard') {
+			const invalid = ['to', 'cc', 'bcc']
+				.flatMap((name) => parseRecipients(text(name)))
+				.find((recipient) => !isEmail(recipient.address));
+			if (invalid) {
+				error = `Not a valid email address: ${recipientText(invalid)}`;
+				cancel();
+				return;
+			}
 		}
 		if (meeting && kind !== 'discard') {
 			const problem =
@@ -389,31 +405,53 @@
 						</Button>
 					{/if}
 				</div>
-				<Input
+				<RecipientField
 					id="to"
 					name="to"
-					value={initial.to}
-					autocomplete="email"
-					placeholder="name@example.com, …"
+					label={meeting ? 'Required' : 'To'}
+					bind:value={to}
+					{ownDomain}
+					onchange={() => (dirty = true)}
 				/>
 			</div>
 			{#if meeting}
 				<div class="grid gap-1.5">
 					<Label for="cc">Optional</Label>
-					<Input id="cc" name="cc" value={initial.cc} autocomplete="email" />
+					<RecipientField
+						id="cc"
+						name="cc"
+						label="Optional"
+						bind:value={cc}
+						{ownDomain}
+						onchange={() => (dirty = true)}
+					/>
 				</div>
 			{:else if showCopies}
 				<div class="grid gap-1.5">
 					<Label for="cc">Cc</Label>
-					<Input id="cc" name="cc" value={initial.cc} autocomplete="email" />
+					<RecipientField
+						id="cc"
+						name="cc"
+						label="Cc"
+						bind:value={cc}
+						{ownDomain}
+						onchange={() => (dirty = true)}
+					/>
 				</div>
 				<div class="grid gap-1.5">
 					<Label for="bcc">Bcc</Label>
-					<Input id="bcc" name="bcc" value={initial.bcc} autocomplete="email" />
+					<RecipientField
+						id="bcc"
+						name="bcc"
+						label="Bcc"
+						bind:value={bcc}
+						{ownDomain}
+						onchange={() => (dirty = true)}
+					/>
 				</div>
 			{:else}
-				<input type="hidden" name="cc" value={initial.cc} />
-				<input type="hidden" name="bcc" value={initial.bcc} />
+				<input type="hidden" name="cc" value={cc} />
+				<input type="hidden" name="bcc" value={bcc} />
 			{/if}
 
 			<div class="grid gap-1.5">

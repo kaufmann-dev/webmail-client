@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { formatRecipients } from '#lib/addresses.js';
 import { EMPTY_LINE } from '#lib/html.js';
 import type { AttachmentInfo, ComposeState } from '#lib/mail-types.js';
 import { listAccounts, toSummary } from '#lib/server/mail/accounts.js';
@@ -23,11 +24,8 @@ import {
 	resolveRef
 } from '#lib/server/mail/messages.js';
 import { sanitizeEmailHtml } from '#lib/server/mail/render.js';
-import { composeBody, formatAddress } from '#lib/server/mail/threading.js';
+import { composeBody } from '#lib/server/mail/threading.js';
 import type { Actions, PageServerLoad } from './$types';
-
-const list = (addresses: { name: string; address: string }[]) =>
-	addresses.map(formatAddress).join(', ');
 
 function rethrow(e: unknown): never {
 	if (e instanceof MailError) error(e.status, e.message);
@@ -68,8 +66,8 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 				...empty,
 				mode: 'reply',
 				accountId: d.accountId,
-				to: list(d.to),
-				cc: list(d.cc),
+				to: formatRecipients(d.to),
+				cc: formatRecipients(d.cc),
 				bcc: '',
 				subject: d.subject,
 				body: d.html,
@@ -102,9 +100,9 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 				...empty,
 				mode: 'draft',
 				accountId: account.id,
-				to: list(detail.to),
-				cc: list(detail.cc),
-				bcc: list(detail.bcc),
+				to: formatRecipients(detail.to),
+				cc: formatRecipients(detail.cc),
+				bcc: formatRecipients(detail.bcc),
 				subject: detail.subject,
 				body: detail.html,
 				inReplyTo: detail.inReplyTo ?? '',

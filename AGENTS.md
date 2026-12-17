@@ -298,5 +298,11 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
 - In the Unread and Starred filters, a message that stops matching (read, unstarred) stays listed
   while it is open and leaves once another message opens or the reader closes (`matchesFilter`);
   refreshes keep the open one (`refreshedMessages`' `open`).
+- Recipients in the editor are chips (`recipient-field.svelte`): the name, plus the domain when it is
+  not the sender's, with the full address in the tooltip and on click, as text to edit. Entries that
+  are not an address stay as red-outlined chips and block sending and saving. The fields still post
+  text, one recipient per line, through `src/lib/addresses.ts`: write such text only with
+  `formatRecipients`, which quotes names (`Wolf (IT)` would lose its parentheses otherwise);
+  `formatAddress` is for display. Text still being typed is part of the value.
 - Every `overflow-y-auto` scroll area is also `relative`. Otherwise `sr-only` labels inside it
   (absolutely positioned) are placed against the page and stretch it past the `h-dvh` shell.
