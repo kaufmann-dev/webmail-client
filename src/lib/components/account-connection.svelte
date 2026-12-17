@@ -131,51 +131,49 @@
 					<input type="hidden" name="id" value={account.id} />
 					<input type="hidden" name="provider" value={account.provider} />
 					{#if account.connection.protocol === 'exchange'}
-						<div class="grid gap-1.5">
-							<Label for="transport-{account.id}">Protocol</Label>
-							<NativeSelect
-								id="transport-{account.id}"
-								name="transport"
-								bind:value={transport}
-								class="w-full"
-							>
-								{#each EXCHANGE_TRANSPORTS as option (option)}
-									<NativeSelectOption value={option}>
-										{EXCHANGE_TRANSPORT_LABELS[option]}
-									</NativeSelectOption>
-								{/each}
-							</NativeSelect>
+						<div class="grid gap-4 sm:grid-cols-2">
+							<div class="grid gap-1.5">
+								<Label for="transport-{account.id}">Protocol</Label>
+								<NativeSelect
+									id="transport-{account.id}"
+									name="transport"
+									bind:value={transport}
+									class="w-full"
+								>
+									{#each EXCHANGE_TRANSPORTS as option (option)}
+										<NativeSelectOption value={option}>
+											{EXCHANGE_TRANSPORT_LABELS[option]}
+										</NativeSelectOption>
+									{/each}
+								</NativeSelect>
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="server-{account.id}">Server</Label>
+								<Input
+									id="server-{account.id}"
+									name="server"
+									bind:value={server}
+									required
+									autocomplete="off"
+									placeholder="webmail.example.org"
+								/>
+							</div>
 						</div>
 						<div class="grid gap-1.5">
-							<div class="grid gap-4 sm:grid-cols-2">
-								<div class="grid gap-1.5">
-									<Label for="server-{account.id}">Server</Label>
-									<Input
-										id="server-{account.id}"
-										name="server"
-										bind:value={server}
-										required
-										autocomplete="off"
-										placeholder="webmail.example.org"
-									/>
-								</div>
-								<div class="grid gap-1.5">
-									<Label for="username-{account.id}">User name</Label>
-									<Input
-										id="username-{account.id}"
-										name="username"
-										bind:value={username}
-										autocomplete="off"
-										placeholder="DOMAIN\user"
-										aria-describedby="username-hint-{account.id}"
-									/>
-								</div>
-							</div>
+							<Label for="username-{account.id}">User name</Label>
+							<Input
+								id="username-{account.id}"
+								name="username"
+								bind:value={username}
+								autocomplete="off"
+								placeholder="DOMAIN\user"
+								aria-describedby="username-hint-{account.id}"
+							/>
 							<p
 								id="username-hint-{account.id}"
 								class="text-xs wrap-anywhere text-muted-foreground"
 							>
-								Leave the user name empty to sign in with {account.email}.
+								Leave empty to sign in with {account.email}.
 							</p>
 						</div>
 					{/if}
