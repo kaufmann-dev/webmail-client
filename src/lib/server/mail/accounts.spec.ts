@@ -92,6 +92,7 @@ function makeAccount(overrides: Partial<MailAccount> = {}): MailAccount {
 		color: 'blue',
 		signature: null,
 		font: null,
+		replyStyle: 'standard',
 		sortOrder: 0,
 		secret: 'encrypted-old-pass',
 		server: 'webmail.company.org',

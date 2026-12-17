@@ -32,10 +32,15 @@ const original: OriginalMessage = {
 describe('subjects', () => {
 	it('normalizes stacked prefixes to exactly one', () => {
 		expect(baseSubject('Re: Re: AW: Fwd: x')).toBe('x');
-		expect(replySubject('Re: RE: AW: x')).toBe('Re: x');
-		expect(replySubject('Re[2]: WG: x')).toBe('Re: x');
-		expect(forwardSubject('Re: x')).toBe('Fwd: x');
-		expect(replySubject('Report: Q3')).toBe('Re: Report: Q3');
+		expect(replySubject('Re: RE: AW: x', 'standard')).toBe('Re: x');
+		expect(replySubject('Re[2]: WG: x', 'standard')).toBe('Re: x');
+		expect(forwardSubject('Re: x', 'standard')).toBe('Fwd: x');
+		expect(replySubject('Report: Q3', 'standard')).toBe('Re: Report: Q3');
+	});
+
+	it('uses German prefixes in the Outlook style', () => {
+		expect(replySubject('Re: AW: x', 'outlook')).toBe('AW: x');
+		expect(forwardSubject('AW: Fwd: x', 'outlook')).toBe('WG: x');
 	});
 
 	it('detects reply subjects', () => {
@@ -93,7 +98,8 @@ describe('bodies', () => {
 				...original,
 				from: { name: 'A <&> B', address: 'a@example.com' }
 			},
-			'UTC'
+			'UTC',
+			'standard'
 		);
 		expect(quoted).toMatch(/^<div>On .+, A &lt;&amp;&gt; B &lt;a@example.com&gt; wrote:<\/div>/);
 		expect(quoted).toMatch(/<blockquote style="[^"]+"><p>Line one<\/p><\/blockquote>$/);
@@ -111,9 +117,31 @@ describe('bodies', () => {
 	});
 
 	it('includes escaped original headers in forwards', () => {
-		const block = forwardedBlock(original, 'UTC');
+		const block = forwardedBlock(original, 'UTC', 'standard');
 		expect(block).toContain('From: Alice &lt;alice@example.com&gt;');
 		expect(block).toContain('Cc: carol@example.com');
 		expect(block.endsWith('<br><p>Line one</p>')).toBe(true);
+	});
+
+	it('puts an Outlook header block above the unindented original', () => {
+		const quoted = quoteOriginal({ ...original, subject: 'Plan <1>' }, 'Europe/Vienna', 'outlook');
+		expect(quoted).toContain(
+			'<b>Von:</b> Alice &lt;alice@example.com&gt;<br>' +
+				'<b>Gesendet:</b> Donnerstag, 1. Oktober 2026 12:00<br>' +
+				'<b>An:</b> Me &lt;me@kaufmann.dev&gt;; Bob &lt;bob@example.com&gt;<br>' +
+				'<b>Cc:</b> carol@example.com<br>' +
+				'<b>Betreff:</b> Plan &lt;1&gt;</p></div>'
+		);
+		expect(quoted.endsWith('</div><div><br></div><p>Line one</p>')).toBe(true);
+		expect(quoted).not.toContain('<blockquote');
+		expect(forwardedBlock({ ...original, subject: 'Plan <1>' }, 'Europe/Vienna', 'outlook')).toBe(
+			quoted
+		);
+	});
+
+	it('leaves out Outlook header lines without a value', () => {
+		const quoted = quoteOriginal({ ...original, cc: [], date: null }, 'UTC', 'outlook');
+		expect(quoted).not.toContain('Cc:');
+		expect(quoted).not.toContain('Gesendet:');
 	});
 });

@@ -8,6 +8,7 @@ import {
 	previewOfCollapsed,
 	quoteIndex
 } from './body-text';
+import { composeBody, quoteOriginal } from './threading';
 
 /** Outlook desktop (Word HTML): a German reply chain with three quoted levels. */
 const OUTLOOK_CHAIN = `<html><head><style>p.MsoNormal{margin:0cm;font-size:11.0pt}</style></head>
@@ -62,6 +63,29 @@ const TABLE_MAIL = `<p>Die Termine f&uuml;r n&auml;chste Woche &amp; die R&auml;
 <img src="https://tracker.example.com/open.gif" width="1" height="1">`;
 
 describe('bodyText', () => {
+	it.each(['standard', 'outlook'] as const)('separates new text from a %s quote', (style) => {
+		const anna = { name: 'Anna', address: 'anna@example.com' };
+		const quote = quoteOriginal(
+			{
+				messageId: null,
+				references: [],
+				subject: 'Liste',
+				from: anna,
+				replyTo: [],
+				to: [anna],
+				cc: [],
+				date: new Date('2026-10-12T07:14:00Z'),
+				html: '<p>Bitte die Liste schicken.</p>'
+			},
+			'UTC',
+			style
+		);
+		const html = composeBody('<div>Erledigt!</div>', null, quote);
+		const body = bodyText({ html, text: '', subject: 'AW: Liste' });
+		expect(body.newText).toBe('Erledigt!');
+		expect(body.text).toContain('Bitte die Liste schicken.');
+	});
+
 	it('keeps only the new text of a German Outlook chain with three quoted levels', () => {
 		const body = bodyText({
 			html: OUTLOOK_CHAIN,

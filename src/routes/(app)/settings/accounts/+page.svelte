@@ -21,7 +21,13 @@
 	import { NativeSelect, NativeSelectOption } from '#lib/components/ui/native-select/index.js';
 	import { postAction } from '#lib/form-action.js';
 	import { isMailFont, MAIL_FONTS, type MailFont } from '#lib/html.js';
-	import { ACCOUNT_COLORS, PROVIDER_LABELS, type AccountSummary } from '#lib/mail-types.js';
+	import {
+		ACCOUNT_COLORS,
+		PROVIDER_LABELS,
+		REPLY_STYLE_LABELS,
+		REPLY_STYLES,
+		type AccountSummary
+	} from '#lib/mail-types.js';
 
 	let { data, form } = $props();
 
@@ -206,6 +212,23 @@
 						</NativeSelect>
 						<p class="text-xs text-muted-foreground">
 							Default leaves the font to the recipient's mail program.
+						</p>
+					</div>
+					<div class="grid gap-1.5">
+						<Label for="reply-style-{account.id}">Reply style</Label>
+						<NativeSelect
+							id="reply-style-{account.id}"
+							name="replyStyle"
+							value={account.replyStyle}
+							class="w-56"
+						>
+							{#each REPLY_STYLES as style (style)}
+								<NativeSelectOption value={style}>{REPLY_STYLE_LABELS[style]}</NativeSelectOption>
+							{/each}
+						</NativeSelect>
+						<p class="text-xs text-muted-foreground">
+							How replies and forwards show the original message. Outlook uses its header block and
+							AW: / WG: subjects.
 						</p>
 					</div>
 					<div class="grid gap-1.5">

@@ -46,6 +46,7 @@ function makeOwaAccount(id = 'acc-owa'): MailAccount {
 		color: 'blue',
 		signature: null,
 		font: null,
+		replyStyle: 'standard',
 		sortOrder: 0,
 		secret: 'sealed',
 		server: 'webmail.company.org',

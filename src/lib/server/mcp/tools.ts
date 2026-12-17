@@ -84,7 +84,7 @@ last_from_me, quoted_removed) appear only when true, "account" only when results
 accounts, and "to" in lists only when the recipients are not just the account itself.
 
 To respond to an existing email ALWAYS call reply_to_message (or forward_message) with its
-message_ref. These tools set In-Reply-To, References, the "Re:" subject, the recipients and the
+message_ref. These tools set In-Reply-To, References, the subject prefix, the recipients and the
 quoted original, so the reply stays in the same conversation. Never use compose_new_message for a
 reply. compose_new_message is only for starting a brand-new conversation.
 
@@ -1169,7 +1169,7 @@ export function createMcpServer(
 		{
 			title: 'Reply to message',
 			description:
-				'Replies in the same conversation as the given message. Sets In-Reply-To, References, the "Re:" subject, ' +
+				'Replies in the same conversation as the given message. Sets In-Reply-To, References, the subject prefix, ' +
 				'the recipients (sender, or everyone with reply_all), the signature, and the quoted original. ' +
 				'Always use this, never compose_new_message, to answer an email.',
 			inputSchema: z.object({
@@ -1208,7 +1208,7 @@ export function createMcpServer(
 		{
 			title: 'Forward message',
 			description:
-				'Forwards a message with its original headers, text, and (by default) attachments under a "Fwd:" subject. ' +
+				'Forwards a message with its original headers, text, and (by default) attachments, and sets the subject prefix. ' +
 				'Accounts that withhold attachments need include_attachments set to false. attachments adds further files.',
 			inputSchema: z.object({
 				message_ref: messageRef,

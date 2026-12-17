@@ -86,6 +86,18 @@ export interface Address {
 	address: string;
 }
 
+/**
+ * How replies and forwards present the original message: the app's own attribution line and
+ * indented quote, or the header block of a German Outlook with its `AW:` / `WG:` subjects.
+ */
+export const REPLY_STYLES = ['standard', 'outlook'] as const;
+export type ReplyStyle = (typeof REPLY_STYLES)[number];
+
+export const REPLY_STYLE_LABELS: Record<ReplyStyle, string> = {
+	standard: 'Standard',
+	outlook: 'Outlook (German)'
+};
+
 /** An account as the UI sees it; never includes the secret. */
 export interface AccountSummary {
 	id: string;
@@ -98,6 +110,7 @@ export interface AccountSummary {
 	signature: string | null;
 	/** Null sends mail without a font. */
 	font: MailFont | null;
+	replyStyle: ReplyStyle;
 	lastError: string | null;
 }
 

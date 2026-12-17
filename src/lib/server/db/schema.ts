@@ -10,12 +10,19 @@ import {
 	unique
 } from 'drizzle-orm/pg-core';
 import { oauthClient, user } from './auth-schema';
-import { ACCOUNT_COLORS, ACCESS_LEVELS, INVITATION_RESPONSES, PROVIDERS } from '../../mail-types';
+import {
+	ACCOUNT_COLORS,
+	ACCESS_LEVELS,
+	INVITATION_RESPONSES,
+	PROVIDERS,
+	REPLY_STYLES
+} from '../../mail-types';
 
 export * from './auth-schema';
 
 export const providerEnum = pgEnum('mail_provider', PROVIDERS);
 export const accountColorEnum = pgEnum('account_color', ACCOUNT_COLORS);
+export const replyStyleEnum = pgEnum('reply_style', REPLY_STYLES);
 export const accessLevelEnum = pgEnum('mcp_access_level', ACCESS_LEVELS);
 export const invitationResponseEnum = pgEnum('invitation_response_kind', INVITATION_RESPONSES);
 
@@ -37,6 +44,7 @@ export const mailAccount = pgTable(
 		signature: text('signature'),
 		/** A `MailFont` key; null sends mail without a font. */
 		font: text('font'),
+		replyStyle: replyStyleEnum('reply_style').notNull().default('standard'),
 		sortOrder: integer('sort_order').notNull().default(0),
 		secret: text('secret').notNull(),
 		/** Exchange only: the EWS/OWA host, e.g. `webmail.example.org`. */

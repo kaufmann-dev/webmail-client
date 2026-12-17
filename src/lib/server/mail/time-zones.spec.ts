@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	formatMailDate,
+	formatOutlookDate,
 	formatWallClock,
 	isTimeZone,
 	parseWallClock,
@@ -38,5 +39,12 @@ describe('time zones', () => {
 		expect(formatMailDate(summer, 'Europe/Vienna')).toBe('Thu, 2 Jul 2026 00:30:00 +0200');
 		expect(formatMailDate(winter, 'UTC')).toBe('Mon, 14 Dec 2026 07:15:53 +0000');
 		expect(formatMailDate(winter, 'America/St_Johns')).toBe('Mon, 14 Dec 2026 03:45:53 -0330');
+	});
+
+	it('formats dates as a German Outlook does', () => {
+		const winter = Date.parse('2026-01-22T13:52:40Z');
+		const summer = Date.parse('2026-07-01T22:05:00Z');
+		expect(formatOutlookDate(winter, 'Europe/Vienna')).toBe('Donnerstag, 22. Jänner 2026 14:52');
+		expect(formatOutlookDate(summer, 'Europe/Vienna')).toBe('Donnerstag, 2. Juli 2026 00:05');
 	});
 });

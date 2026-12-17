@@ -117,7 +117,7 @@ async function loadOriginal(userId: string, ref: string) {
 	return { account, locator, original, attachments: detail.attachments };
 }
 
-/** A threaded reply: In-Reply-To, References, `Re:` subject, recipients, and the quoted original. */
+/** A threaded reply: In-Reply-To, References, subject, recipients, and the quoted original. */
 export async function prepareReply(
 	userId: string,
 	ref: string,
@@ -126,7 +126,8 @@ export async function prepareReply(
 	const { account, original } = await loadOriginal(userId, ref);
 	const own = (await listAccounts(userId)).map((a) => a.email);
 	const { to, cc } = replyRecipients(original, own, replyAll);
-	const suffix = composeBody('', account.signature, quoteOriginal(original, TIME_ZONE || 'UTC'));
+	const quote = quoteOriginal(original, TIME_ZONE || 'UTC', account.replyStyle);
+	const suffix = composeBody('', account.signature, quote);
 	return {
 		suffix,
 		sourceAttachments: [],
@@ -135,7 +136,7 @@ export async function prepareReply(
 			to,
 			cc,
 			bcc: [],
-			subject: replySubject(original.subject),
+			subject: replySubject(original.subject, account.replyStyle),
 			html: EMPTY_LINE + suffix,
 			inReplyTo: original.messageId,
 			references: replyReferences(original),
@@ -150,7 +151,8 @@ export async function prepareForward(
 	includeAttachments: boolean
 ): Promise<PreparedDraft> {
 	const { account, locator, original, attachments } = await loadOriginal(userId, ref);
-	const suffix = composeBody('', account.signature, forwardedBlock(original, TIME_ZONE || 'UTC'));
+	const forwarded = forwardedBlock(original, TIME_ZONE || 'UTC', account.replyStyle);
+	const suffix = composeBody('', account.signature, forwarded);
 	return {
 		suffix,
 		sourceAttachments: attachments,
@@ -159,7 +161,7 @@ export async function prepareForward(
 			to: [],
 			cc: [],
 			bcc: [],
-			subject: forwardSubject(original.subject),
+			subject: forwardSubject(original.subject, account.replyStyle),
 			html: EMPTY_LINE + suffix,
 			inReplyTo: null,
 			references: replyReferences(original),

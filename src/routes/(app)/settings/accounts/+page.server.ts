@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { isMailFont } from '#lib/html.js';
-import { ACCOUNT_COLORS, EXCHANGE_TRANSPORTS } from '#lib/mail-types.js';
+import { ACCOUNT_COLORS, EXCHANGE_TRANSPORTS, REPLY_STYLES } from '#lib/mail-types.js';
 import {
 	deleteAccount,
 	EXCHANGE_SERVER_PATTERN,
@@ -26,7 +26,8 @@ const updateSchema = z.object({
 	// HTML; small embedded images arrive as data URIs.
 	signature: z.string().max(2_000_000),
 	// Empty sends mail without a font.
-	font: z.string().refine((value) => value === '' || isMailFont(value))
+	font: z.string().refine((value) => value === '' || isMailFont(value)),
+	replyStyle: z.enum(REPLY_STYLES)
 });
 
 const connectionSchema = z.discriminatedUnion('provider', [

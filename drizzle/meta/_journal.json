@@ -71,6 +71,13 @@
       "when": 1797248959681,
       "tag": "0009_lowly_scarecrow",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797505160939,
+      "tag": "0010_overjoyed_natasha_romanoff",
+      "breakpoints": true
     }
   ]
 }

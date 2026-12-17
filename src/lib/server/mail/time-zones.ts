@@ -91,6 +91,19 @@ export function formatMailDate(ms: number, timeZone: string): string {
 	);
 }
 
+/** `Donnerstag, 22. Jänner 2026 14:52` in `timeZone`, as a German Outlook writes dates. */
+export function formatOutlookDate(ms: number, timeZone: string): string {
+	const day = new Intl.DateTimeFormat('de-AT', {
+		timeZone,
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	}).format(ms);
+	const t = wallClockAt(ms, timeZone);
+	return `${day} ${pad(t.hour)}:${pad(t.minute)}`;
+}
+
 /** Reads `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`; null when malformed. */
 export function parseWallClock(value: string): WallClock | null {
 	const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(value);

@@ -1,7 +1,7 @@
 import { EMPTY_LINE, QUOTE_STYLE } from '../../html';
-import type { Address } from '../../mail-types';
+import type { Address, ReplyStyle } from '../../mail-types';
 import { escapeHtml } from './render';
-import { formatMailDate } from './time-zones';
+import { formatMailDate, formatOutlookDate } from './time-zones';
 
 /** The parts of an original message that a reply or forward is derived from. */
 export interface OriginalMessage {
@@ -27,12 +27,17 @@ export function baseSubject(subject: string): string {
 	return value;
 }
 
-export function replySubject(subject: string): string {
-	return `Re: ${baseSubject(subject)}`.trimEnd();
+const PREFIXES: Record<ReplyStyle, { reply: string; forward: string }> = {
+	standard: { reply: 'Re:', forward: 'Fwd:' },
+	outlook: { reply: 'AW:', forward: 'WG:' }
+};
+
+export function replySubject(subject: string, style: ReplyStyle): string {
+	return `${PREFIXES[style].reply} ${baseSubject(subject)}`.trimEnd();
 }
 
-export function forwardSubject(subject: string): string {
-	return `Fwd: ${baseSubject(subject)}`.trimEnd();
+export function forwardSubject(subject: string, style: ReplyStyle): string {
+	return `${PREFIXES[style].forward} ${baseSubject(subject)}`.trimEnd();
 }
 
 /** True when a subject reads as a reply, which a new-conversation tool must not send. */
@@ -99,11 +104,35 @@ function formatDate(date: Date | null, timeZone: string): string {
 	return date ? formatMailDate(date.getTime(), timeZone) : 'an unknown date';
 }
 
-/** Quoted original for the bottom of a reply: an attribution line and the original HTML. */
+/**
+ * The original below an Outlook header block, the same in replies and forwards. Styles are inline,
+ * since Outlook's own `MsoNormal` class has no style sheet here.
+ */
+function outlookOriginal(original: OriginalMessage, timeZone: string): string {
+	const addresses = (list: Address[]) => list.map(formatAddress).join('; ');
+	const lines: [label: string, value: string][] = [
+		['Von', original.from ? formatAddress(original.from) : ''],
+		['Gesendet', original.date ? formatOutlookDate(original.date.getTime(), timeZone) : ''],
+		['An', addresses(original.to)],
+		['Cc', addresses(original.cc)]
+	];
+	const header = [...lines.filter(([, value]) => value), ['Betreff', original.subject]]
+		.map(([label, value]) => `<b>${label}:</b> ${escapeHtml(value)}`)
+		.join('<br>');
+	return (
+		'<div style="border:none;border-top:solid #E1E1E1 1.0pt;padding:3.0pt 0cm 0cm 0cm">' +
+		`<p style="margin:0;font-family:Calibri,sans-serif;font-size:11pt">${header}</p></div>` +
+		`${EMPTY_LINE}${original.html}`
+	);
+}
+
+/** Quoted original for the bottom of a reply: an attribution line or header, and its HTML. */
 export function quoteOriginal(
-	original: Pick<OriginalMessage, 'from' | 'date' | 'html'>,
-	timeZone: string
+	original: OriginalMessage,
+	timeZone: string,
+	style: ReplyStyle
 ): string {
+	if (style === 'outlook') return outlookOriginal(original, timeZone);
 	const who = original.from ? formatAddress(original.from) : 'someone';
 	return (
 		`<div>On ${escapeHtml(formatDate(original.date, timeZone))}, ${escapeHtml(who)} wrote:</div>` +
@@ -112,7 +141,12 @@ export function quoteOriginal(
 }
 
 /** Header block and body of a forwarded message. */
-export function forwardedBlock(original: OriginalMessage, timeZone: string): string {
+export function forwardedBlock(
+	original: OriginalMessage,
+	timeZone: string,
+	style: ReplyStyle
+): string {
+	if (style === 'outlook') return outlookOriginal(original, timeZone);
 	const lines = [
 		'---------- Forwarded message ---------',
 		`From: ${original.from ? formatAddress(original.from) : ''}`,

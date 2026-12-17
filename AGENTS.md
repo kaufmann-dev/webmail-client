@@ -137,7 +137,10 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
     Exchange, elsewhere Inbox, Sent, and Archive.
   - `threading.ts`: pure reply and forward header logic, the HTML quote and forward block (dates
     in the `TIME_ZONE` env var's zone, default UTC, with the offset in effect then), and
-    `composeBody` (text, `wm-signature` block, `wm-quote` block).
+    `composeBody` (text, `wm-signature` block, `wm-quote` block). `mail_account.reply_style` picks
+    how both look: `standard`, or `outlook` for a German Outlook's header block (`Von:`,
+    `Gesendet:`, …), unindented original, and `AW:` / `WG:` subjects. The account that received the
+    original decides; changing the sender in the editor swaps only the signature.
   - `invitations.ts`: pure calendar invitation parsing, iMIP replies, and meeting requests
     (ical.js, in UTC); `respondToInvitation` in `compose.ts` sends replies. `time-zones.ts` converts
     wall-clock times in IANA zones with `Intl` only.

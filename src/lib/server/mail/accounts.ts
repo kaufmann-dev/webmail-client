@@ -9,7 +9,8 @@ import {
 	type AccountDetails,
 	type AccountSummary,
 	type ExchangeTransport,
-	type Provider
+	type Provider,
+	type ReplyStyle
 } from '../../mail-types';
 import {
 	cacheAccessToken,
@@ -42,6 +43,7 @@ export function toSummary(account: MailAccount): AccountSummary {
 		color: account.color,
 		signature: account.signature,
 		font: account.font && isMailFont(account.font) ? account.font : null,
+		replyStyle: account.replyStyle,
 		lastError: account.lastError
 	};
 }
@@ -257,6 +259,7 @@ export async function updateAccount(
 		color: AccountColor;
 		signature: string;
 		font: MailFont | null;
+		replyStyle: ReplyStyle;
 	}
 ): Promise<void> {
 	const account = await getAccount(userId, accountId);
@@ -267,7 +270,8 @@ export async function updateAccount(
 			displayName: input.displayName.trim() || account.email,
 			color: input.color,
 			signature: signatureOrNull(input.signature),
-			font: input.font
+			font: input.font,
+			replyStyle: input.replyStyle
 		})
 		.where(eq(mailAccount.id, account.id));
 }
