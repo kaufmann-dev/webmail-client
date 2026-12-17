@@ -17,7 +17,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import { NativeSelect, NativeSelectOption } from '#lib/components/ui/native-select/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import AttachmentChip from '#lib/components/mail/attachment-chip.svelte';
 	import HtmlEditor from '#lib/components/mail/html-editor.svelte';
@@ -135,6 +135,7 @@
 	/** A new sender brings its own signature. */
 	function changeSender() {
 		editor?.setSignature(accounts.find((a) => a.id === accountId)?.signature ?? null);
+		dirty = true;
 	}
 
 	beforeNavigate((navigation) => {
@@ -378,22 +379,40 @@
 
 			<div class="grid gap-1.5">
 				<Label for="from">From</Label>
-				<div class="flex items-center gap-2">
-					{#if account}<AccountSwatch color={account.color} />{/if}
-					<NativeSelect
+				<Select.Root
+					type="single"
+					name="accountId"
+					bind:value={accountId}
+					onValueChange={changeSender}
+				>
+					<Select.Trigger
 						id="from"
-						name="accountId"
-						bind:value={accountId}
-						onchange={changeSender}
-						class="min-w-0 flex-1"
+						class="w-full"
+						aria-label={account && `From: ${account.displayName}, ${account.email}`}
 					>
+						{#if account}
+							<span class="flex min-w-0 items-center gap-2">
+								<AccountSwatch color={account.color} />
+								<span class="max-w-1/2 shrink-0 truncate">{account.displayName}</span>
+								<span class="truncate text-muted-foreground">{account.email}</span>
+							</span>
+						{/if}
+					</Select.Trigger>
+					<Select.Content class="w-(--bits-select-anchor-width)">
 						{#each accounts as option (option.id)}
-							<NativeSelectOption value={option.id}>
-								{option.displayName} &lt;{option.email}&gt;
-							</NativeSelectOption>
+							<Select.Item value={option.id} label="{option.displayName} {option.email}">
+								<span class="flex min-w-0 items-center gap-2">
+									<AccountSwatch color={option.color} />
+									<!-- On phones the address has its own line, so it is never cut off. -->
+									<span class="flex min-w-0 flex-col sm:flex-row sm:gap-2">
+										<span class="truncate sm:min-w-32">{option.displayName}</span>
+										<span class="truncate text-muted-foreground">{option.email}</span>
+									</span>
+								</span>
+							</Select.Item>
 						{/each}
-					</NativeSelect>
-				</div>
+					</Select.Content>
+				</Select.Root>
 			</div>
 
 			<div class="grid gap-1.5">

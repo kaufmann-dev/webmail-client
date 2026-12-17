@@ -254,7 +254,7 @@ a{color:#1a56c4}`;
 		let observer: ResizeObserver | undefined;
 		const load = () => {
 			const d = element.contentDocument;
-			if (!d) return;
+			if (!d || d === doc) return;
 			frame = element;
 			doc = d;
 			d.body.contentEditable = 'true';
@@ -296,6 +296,9 @@ a{color:#1a56c4}`;
 			if (autofocus) focus();
 		};
 		element.addEventListener('load', load);
+		// In a server-rendered page the frame can finish loading before this runs.
+		const current = element.contentDocument;
+		if (current?.URL === 'about:srcdoc' && current.readyState === 'complete') untrack(load);
 		return () => {
 			element.removeEventListener('load', load);
 			observer?.disconnect();
