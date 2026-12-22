@@ -2,6 +2,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
@@ -57,7 +58,7 @@
 	</div>
 
 	{#each apps as app (app.clientId)}
-		{@const allowed = data.accounts.filter((account) => app.access[account.id]).length}
+		{const allowed = $derived(data.accounts.filter((account) => app.access[account.id]).length)}
 		<details class="group rounded-lg border">
 			<summary
 				class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 p-4 [&::-webkit-details-marker]:hidden"
@@ -81,7 +82,7 @@
 				method="POST"
 				action="?/save"
 				class="flex flex-col gap-3 px-4 pb-4"
-				use:enhance={() => {
+				{@attach fromAction(enhance, () => () => {
 					saving.add(app.clientId);
 					return async ({ result, update }) => {
 						saving.delete(app.clientId);
@@ -98,7 +99,7 @@
 						}
 						await update({ reset: false });
 					};
-				}}
+				})}
 			>
 				<input type="hidden" name="clientId" value={app.clientId} />
 				{#if data.accounts.length}

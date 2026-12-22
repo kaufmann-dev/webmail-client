@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { page } from '$app/state';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import { authClient } from '#lib/auth-client.js';
@@ -41,7 +42,7 @@
 		method="POST"
 		action="{page.url.search}&/grant"
 		class="flex flex-col gap-4"
-		use:enhance={() => {
+		{@attach fromAction(enhance, () => () => {
 			pending = 'accept';
 			error = null;
 			return async ({ result }) => {
@@ -52,7 +53,7 @@
 						: 'Could not save the access.';
 				pending = null;
 			};
-		}}
+		})}
 	>
 		<div class="flex flex-col gap-2">
 			<h2 class="font-medium">Choose which accounts it may use</h2>

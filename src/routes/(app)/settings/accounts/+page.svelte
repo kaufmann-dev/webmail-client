@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -164,11 +165,10 @@
 					method="POST"
 					action="?/update"
 					class="grid gap-4 p-3 pt-2"
-					use:enhance={() =>
-						async ({ result, update }) => {
-							if (result.type === 'success') toast.success('Account saved');
-							await update({ reset: false });
-						}}
+					{@attach fromAction(enhance, () => () => async ({ result, update }) => {
+						if (result.type === 'success') toast.success('Account saved');
+						await update({ reset: false });
+					})}
 				>
 					<input type="hidden" name="id" value={account.id} />
 					<div class="grid gap-4 sm:grid-cols-2">
@@ -192,7 +192,7 @@
 									(value) => (colors[account.id] = value as AccountColor)
 								}
 							>
-								{@const chosen = colors[account.id] ?? account.color}
+								{const chosen = $derived(colors[account.id] ?? account.color)}
 								<Select.Trigger
 									id="color-{account.id}"
 									class="w-full min-w-0 capitalize"

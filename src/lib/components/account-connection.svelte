@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { toast } from 'svelte-sonner';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -107,7 +108,7 @@
 					method="POST"
 					action="?/updateConnection"
 					class="grid gap-4"
-					use:enhance={() => {
+					{@attach fromAction(enhance, () => () => {
 						saving = true;
 						return async ({ result, update }) => {
 							try {
@@ -126,7 +127,7 @@
 								saving = false;
 							}
 						};
-					}}
+					})}
 				>
 					<input type="hidden" name="id" value={account.id} />
 					<input type="hidden" name="provider" value={account.provider} />

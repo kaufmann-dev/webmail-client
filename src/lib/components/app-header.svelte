@@ -32,7 +32,7 @@
 	<div class="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4 sm:gap-6">
 		<nav class="flex min-w-0 flex-1 items-center gap-1" aria-label="Main">
 			{#each links as link (link.match)}
-				{@const active = page.url.pathname.startsWith(link.match)}
+				{const active = $derived(page.url.pathname.startsWith(link.match))}
 				<a
 					href={link.href}
 					aria-current={active ? 'page' : undefined}

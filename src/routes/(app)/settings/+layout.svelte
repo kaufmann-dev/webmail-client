@@ -14,7 +14,7 @@
 	<div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
 		<nav aria-label="Settings" class="flex gap-1 border-b">
 			{#each tabs as tab (tab.href)}
-				{@const active = page.url.pathname.startsWith(tab.href)}
+				{const active = $derived(page.url.pathname.startsWith(tab.href))}
 				<a
 					href={tab.href}
 					aria-current={active ? 'page' : undefined}

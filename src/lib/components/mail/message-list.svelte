@@ -112,9 +112,9 @@
 			</h2>
 			<ul class="divide-y">
 				{#each group.messages as message (message.ref)}
-					{@const account = accounts.get(message.accountId)}
-					{@const open = message.ref === openRef}
-					{@const unread = message.unread && !open}
+					{const account = $derived(accounts.get(message.accountId))}
+					{const open = $derived(message.ref === openRef)}
+					{const unread = $derived(message.unread && !open)}
 					<li
 						class={[
 							'flex items-stretch bg-clip-padding',

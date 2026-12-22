@@ -168,10 +168,10 @@
 </script>
 
 {#snippet folderRow(row: TreeRow<FolderLink>, nested: boolean)}
-	{@const link = row.item}
+	{const link = $derived(row.item)}
 	<div class="group flex min-w-0 items-center" style:padding-left="{link.depth * 0.75}rem">
 		{#if row.hasChildren}
-			{@const action = row.expanded ? 'Collapse' : 'Expand'}
+			{const action = $derived(row.expanded ? 'Collapse' : 'Expand')}
 			<TooltipButton
 				variant="ghost"
 				size="icon-xs"
@@ -239,7 +239,7 @@
 {/snippet}
 
 {#snippet folderLink(link: FolderLink, depth = link.depth)}
-	{@const active = folder === link.key}
+	{const active = $derived(folder === link.key)}
 	<a
 		href={href(scope, link.key)}
 		class={[linkClass(active, link.destination), 'flex-1']}
@@ -265,8 +265,8 @@
 		/>
 
 		{#if links.length}
-			{@const rolesNested = sections.roles.some((row) => row.hasChildren)}
-			{@const customNested = sections.custom.some((row) => row.hasChildren)}
+			{const rolesNested = $derived(sections.roles.some((row) => row.hasChildren))}
+			{const customNested = $derived(sections.custom.some((row) => row.hasChildren))}
 			<div class="flex flex-col">
 				{#each sections.roles as row (row.item.key)}
 					{@render folderRow(row, rolesNested)}
@@ -277,7 +277,7 @@
 					<div class="flex items-center justify-between pb-1 pl-2">
 						<h2 class="text-xs font-medium text-muted-foreground">Folders</h2>
 						{#if account && onfolder}
-							{@const accountId = account.id}
+							{const accountId = $derived(account.id)}
 							<TooltipButton
 								variant="ghost"
 								size="icon-xs"

@@ -56,9 +56,9 @@
 {/snippet}
 
 {#snippet option(account: AccountSummary | null)}
-	{@const id = account?.id ?? 'all'}
-	{@const active = !account && scope === 'all'}
-	{@const count = account ? unread[account.id] : totalUnread}
+	{const id = $derived(account?.id ?? 'all')}
+	{const active = $derived(!account && scope === 'all')}
+	{const count = $derived(account ? unread[account.id] : totalUnread)}
 	<DropdownMenu.Item class="items-start">
 		{#snippet child({ props })}
 			<!-- Focus returns to the switcher instead of the page start, so the new folders come next. -->
@@ -98,7 +98,7 @@
 
 <!-- Ticking accounts combines them into one view; the menu stays open to tick several. -->
 {#snippet include(account: AccountSummary)}
-	{@const checked = selected.has(account.id)}
+	{const checked = $derived(selected.has(account.id))}
 	<DropdownMenuPrimitive.CheckboxItem
 		{checked}
 		closeOnSelect={false}

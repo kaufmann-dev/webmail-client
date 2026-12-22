@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { enhance, type ActionResult, type SubmitFunction } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import { afterNavigate, beforeNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -155,7 +156,8 @@
 		return 'Something went wrong.';
 	}
 
-	const submit: SubmitFunction = ({ formData, action, cancel }) => {
+	type ActionData = Record<string, unknown> | undefined;
+	const submit: SubmitFunction<ActionData, ActionData> = ({ formData, action, cancel }) => {
 		if (pending) {
 			cancel();
 			return;
@@ -356,7 +358,7 @@
 			method="POST"
 			action="?/send"
 			enctype="multipart/form-data"
-			use:enhance={submit}
+			{@attach fromAction(enhance, () => submit)}
 			oninput={() => (dirty = true)}
 			class="flex flex-col gap-4"
 		>
@@ -552,9 +554,10 @@
 									<p class="text-muted-foreground">Free for everyone (click to choose):</p>
 									<div class="flex flex-wrap gap-2">
 										{#each times.free as range (range.start)}
-											{@const chosen =
+											{const chosen = $derived(
 												meetingStart !== null &&
-												Date.parse(meetingStart) === Date.parse(range.start)}
+													Date.parse(meetingStart) === Date.parse(range.start)
+											)}
 											<Button
 												variant="outline"
 												size="sm"

@@ -31,8 +31,8 @@
 
 <div class="flex flex-col divide-y rounded-lg border">
 	{#each accounts as account (account.id)}
-		{@const id = `${idPrefix}-${account.id}`}
-		{@const grant = access[account.id]}
+		{const id = $derived(`${idPrefix}-${account.id}`)}
+		{const grant = $derived(access[account.id])}
 		<div class="flex flex-col gap-2 p-3">
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<label for={id} class="flex min-w-0 flex-1 basis-48 items-center gap-2">

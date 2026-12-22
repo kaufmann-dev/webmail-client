@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -85,13 +86,13 @@
 			method="POST"
 			action="?/create"
 			class="flex flex-col gap-4"
-			use:enhance={() => {
+			{@attach fromAction(enhance, () => () => {
 				pending = true;
 				return async ({ update }) => {
 					await update({ reset: false });
 					pending = false;
 				};
-			}}
+			})}
 		>
 			<input type="hidden" name="provider" value={provider} />
 			<div class="grid gap-1.5">

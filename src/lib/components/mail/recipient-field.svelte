@@ -176,9 +176,9 @@
 />
 
 {#snippet chip(person: Address)}
-	{@const valid = isEmail(person.address)}
-	{@const named = valid && person.name !== '' && person.name !== person.address}
-	{@const domain = person.address.slice(person.address.lastIndexOf('@') + 1)}
+	{const valid = $derived(isEmail(person.address))}
+	{const named = $derived(valid && person.name !== '' && person.name !== person.address)}
+	{const domain = $derived(person.address.slice(person.address.lastIndexOf('@') + 1))}
 	<span
 		class={[
 			'flex max-w-full min-w-0 items-center rounded-xl border bg-background',
