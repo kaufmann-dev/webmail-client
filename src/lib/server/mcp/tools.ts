@@ -937,7 +937,7 @@ export function createMcpServer(
 				'Returns the whole conversation a message belongs to, oldest first, with its message_count: ' +
 				'received and sent, on Gmail and Exchange from every folder but Trash and Spam, elsewhere from ' +
 				'Inbox, Sent, and Archive; the given message is always included. ' +
-				"each message with its body. By default each body is only that message's new text, since the earlier " +
+				"Lists each message with its body. By default each body is only that message's new text, since the earlier " +
 				"messages are listed too. Messages outside the account's time window are left out; long conversations " +
 				'return the newest 30.',
 			inputSchema: z.object({

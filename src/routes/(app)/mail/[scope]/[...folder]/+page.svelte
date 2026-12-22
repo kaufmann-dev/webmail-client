@@ -826,7 +826,7 @@
 				<div class="flex flex-col items-start gap-3 p-6">
 					<p class="font-medium">No mail accounts yet</p>
 					<p class="text-sm text-muted-foreground">
-						Connect Gmail, Purelymail, or Microsoft 365 accounts to read them here.
+						Connect Gmail, Purelymail, Microsoft 365, or Exchange accounts to read them here.
 					</p>
 					<Button href={resolve('/(app)/settings/accounts/new')}>Add account</Button>
 				</div>
