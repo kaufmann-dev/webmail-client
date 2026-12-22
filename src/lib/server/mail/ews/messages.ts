@@ -193,9 +193,12 @@ async function embedImages(
 	attachments: EwsAttachment[]
 ): Promise<{ html: string; embedded: Set<string>; complete: boolean }> {
 	const embedded = new Set<string>();
+	// Whole IDs only: `cid:image1` is not part of `cid:image10`.
+	const reference = /\bcid:([^'"\s<>)]+)/g;
+	const referenced = new Set([...html.matchAll(reference)].map(([, cid]) => cid));
 	let budget = MAX_INLINE_BYTES;
 	const wanted = attachments.filter((a) => {
-		if (!a.contentId || a.item || !html.includes(`cid:${a.contentId}`) || a.size > budget) {
+		if (!a.contentId || a.item || !referenced.has(a.contentId) || a.size > budget) {
 			return false;
 		}
 		budget -= a.size;
@@ -207,14 +210,18 @@ async function embedImages(
 		wanted.map((a) => a.id)
 	).catch(() => null);
 	if (!nodes) return { html, embedded, complete: false };
+	const uris = new Map<string, string>();
 	nodes.forEach((node, index) => {
 		const attachment = wanted[index];
 		const content = attachmentContent(node).toString('base64');
-		const uri = `data:${attachment.contentType};base64,${content}`;
-		html = html.split(`cid:${attachment.contentId}`).join(uri);
+		uris.set(attachment.contentId!, `data:${attachment.contentType};base64,${content}`);
 		embedded.add(attachment.id);
 	});
-	return { html, embedded, complete: true };
+	return {
+		html: html.replace(reference, (match, cid: string) => uris.get(cid) ?? match),
+		embedded,
+		complete: true
+	};
 }
 
 /** The iCalendar text of a message, from its MIME form. */
