@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MailAuthError, MailError } from './errors';
 import type { MailAccount } from './types';
@@ -5,6 +6,7 @@ import type { MailAccount } from './types';
 const state = vi.hoisted(() => ({
 	account: null as MailAccount | null,
 	updates: [] as Partial<MailAccount>[],
+	insertError: null as unknown,
 	ewsError: null as unknown,
 	imapError: null as unknown,
 	smtpError: null as unknown
@@ -41,7 +43,17 @@ vi.mock('../db', () => ({
 	db: {
 		select: () => ({
 			from: () => ({
-				where: async () => (state.account ? [state.account] : [])
+				where: () =>
+					Object.assign(Promise.resolve(state.account ? [state.account] : []), {
+						orderBy: async () => (state.account ? [state.account] : [])
+					})
+			})
+		}),
+		insert: () => ({
+			values: () => ({
+				returning: async () => {
+					throw state.insertError;
+				}
 			})
 		}),
 		update: () => ({
@@ -79,7 +91,12 @@ vi.mock('./smtp', () => ({
 	createSmtpTransport
 }));
 
-import { EXCHANGE_SERVER_PATTERN, toAccountDetails, updateAccountConnection } from './accounts';
+import {
+	createPasswordAccount,
+	EXCHANGE_SERVER_PATTERN,
+	toAccountDetails,
+	updateAccountConnection
+} from './accounts';
 
 function makeAccount(overrides: Partial<MailAccount> = {}): MailAccount {
 	return {
@@ -104,6 +121,24 @@ function makeAccount(overrides: Partial<MailAccount> = {}): MailAccount {
 		...overrides
 	};
 }
+
+describe('createPasswordAccount', () => {
+	it('says when the address is already connected', async () => {
+		const duplicate = Object.assign(new Error('duplicate key value'), { code: '23505' });
+		state.insertError = new DrizzleQueryError('insert into "mail_account"', [], duplicate);
+		await expect(
+			createPasswordAccount('user-1', {
+				provider: 'purelymail',
+				email: 'alice@company.org',
+				password: 'secret',
+				displayName: 'Alice'
+			})
+		).rejects.toMatchObject({
+			message: 'alice@company.org is already connected.',
+			status: 409
+		});
+	});
+});
 
 describe('EXCHANGE_SERVER_PATTERN', () => {
 	it('accepts host names with optional ports and rejects URLs or paths', () => {

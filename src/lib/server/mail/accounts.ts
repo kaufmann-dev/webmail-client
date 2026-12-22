@@ -203,7 +203,8 @@ export async function createPasswordAccount(
 			.returning();
 		return account;
 	} catch (error) {
-		if ((error as { code?: string }).code === '23505') {
+		// Drizzle wraps the database error; 23505 is a unique violation.
+		if (((error as Error).cause as { code?: string } | undefined)?.code === '23505') {
 			throw new MailError(`${email} is already connected.`, 409);
 		}
 		throw error;
