@@ -8,6 +8,7 @@ import {
 	meetingOf,
 	prepareForward,
 	prepareReply,
+	readDraft,
 	saveDraft,
 	sendDraft,
 	type Draft,
@@ -91,9 +92,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 				carried: prepared.sourceAttachments
 			};
 		} else if (draft) {
-			const { account, locator } = await resolveRef(userId, draft);
-			// Fresh: Exchange keeps a draft's item ID when another program edits it.
-			const read = await getMessage(account, locator, { fresh: true });
+			const { account, read } = await readDraft(userId, draft);
 			const { detail } = read;
 			const meeting = meetingOf(account, read);
 			state = {

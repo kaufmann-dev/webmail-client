@@ -178,16 +178,22 @@ export async function prepareForward(
 
 const INCOMPLETE = 'Part of this message could not be loaded. Try again.';
 
-/** A saved draft, back as editable fields; its threading headers are kept. */
-export async function loadDraft(userId: string, ref: string): Promise<Draft> {
+/** Reads a saved draft to edit or send it. */
+export async function readDraft(userId: string, ref: string) {
 	const { account, locator } = await resolveRef(userId, ref);
 	// Fresh: Exchange keeps a draft's item ID when another program edits it.
 	const read = await getMessage(account, locator, { fresh: true });
-	const { detail } = read;
 	// Sending anything else would send a received message again, from the user.
-	if (!detail.draft) throw new MailError('This message is not a draft.', 400);
+	if (!read.detail.draft) throw new MailError('This message is not a draft.', 400);
 	// Saving or sending it would lose what is missing (a meeting, or embedded images).
 	if (read.incomplete) throw new MailError(INCOMPLETE, 502);
+	return { account, locator, read };
+}
+
+/** A saved draft, back as editable fields; its threading headers are kept. */
+export async function loadDraft(userId: string, ref: string): Promise<Draft> {
+	const { account, locator, read } = await readDraft(userId, ref);
+	const { detail } = read;
 	const meeting = meetingOf(account, read);
 	if (meeting) {
 		return {

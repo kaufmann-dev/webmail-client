@@ -165,7 +165,7 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   `findMessage` fails rather than report "not found" when a folder could not be searched. A ref
   never takes over a message that has its own ref (`McpRefs.followed`), and refs of messages that
   are gone lose their Message-ID (`McpRefs.gone`), so they fail at once instead of searching
-  every folder again. `loadDraft` (editing and `send_draft`) refuses messages that are not drafts.
+  every folder again. `readDraft` (editing and `send_draft`) refuses messages that are not drafts.
 - Mail is never stored in the database (`mcp_message_ref` and `mcp_event_ref` hold identifiers only;
   `invitation_response` holds the user's answer per invitation UID and SEQUENCE, which reading
   applies as `Invitation.ownStatus`, since the invitation's own calendar part never records it;
