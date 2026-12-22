@@ -7,6 +7,7 @@ import {
 	signatureOrNull,
 	textToComposeHtml
 } from './html-body';
+import { textToHtml } from './render';
 
 describe('textToComposeHtml', () => {
 	it('puts each line in a div, escapes text, and links addresses', () => {
@@ -75,6 +76,13 @@ describe('plainTextOf', () => {
 				'<blockquote><div>Earlier</div></blockquote>'
 		);
 		expect(text).toBe('Thanks\nhttps://example.org docs [https://example.org/docs]\n> Earlier');
+	});
+
+	it('keeps the line breaks of a quoted plain-text message', () => {
+		const quote = textToHtml('Hi,\r\n\r\nsee below.\nJane');
+		expect(plainTextOf(`<blockquote>${quote}</blockquote>`)).toBe(
+			'> Hi,\n> \n> see below.\n> Jane'
+		);
 	});
 });
 

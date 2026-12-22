@@ -103,7 +103,11 @@ export function linkify(text: string): string {
 	);
 }
 
-/** Plain-text mail as HTML with clickable links and preserved line breaks. */
+/**
+ * Plain-text mail as HTML with clickable links and preserved line breaks. The breaks are elements,
+ * since `white-space` is lost where styles are, as in the plain-text part of a reply quoting it.
+ */
 export function textToHtml(text: string): string {
-	return `<div style="white-space: pre-wrap; overflow-wrap: anywhere">${linkify(text)}</div>`;
+	const lines = linkify(text).replace(/\r\n?|\n/g, '<br>');
+	return `<div style="white-space: pre-wrap; overflow-wrap: anywhere">${lines}</div>`;
 }
