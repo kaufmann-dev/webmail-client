@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keptMailboxes, matchesFilter, refreshedMessages } from './list-refresh';
+import { keptMailboxes, matchesFilter, newestFirst, refreshedMessages } from './list-refresh';
 import type { MessagePage, MessageSummary } from './mail-types';
 
 function msg(accountId: string, id: number, date: string): MessageSummary {
@@ -78,6 +78,14 @@ describe('refreshedMessages', () => {
 			'a:2',
 			'a:1'
 		]);
+	});
+});
+
+describe('newestFirst', () => {
+	it('sorts by date and leaves the server order as it is', () => {
+		const list = [msg('a', 3, '2025-01-01'), msg('a', 2, '2026-10-03'), msg('b', 9, '2026-10-02')];
+		expect(newestFirst(list).map((m) => m.ref)).toEqual(['a:2', 'b:9', 'a:3']);
+		expect(list[0].ref).toBe('a:3');
 	});
 });
 

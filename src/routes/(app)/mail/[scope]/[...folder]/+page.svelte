@@ -46,7 +46,12 @@
 		type MessagePage,
 		type MessageSummary
 	} from '#lib/mail-types.js';
-	import { keptMailboxes, matchesFilter, refreshedMessages } from '#lib/list-refresh.js';
+	import {
+		keptMailboxes,
+		matchesFilter,
+		newestFirst,
+		refreshedMessages
+	} from '#lib/list-refresh.js';
 	import { mailActions, type Change, type Flags } from '#lib/mail-actions.svelte.js';
 	import { canMoveTo, moveDestinations, type MoveDestination } from '#lib/move-targets.js';
 	import { leavingDrafts } from '#lib/outbox.js';
@@ -126,7 +131,8 @@
 	let closing = $state<string | null>(null);
 	const shownRef = $derived(openRef === closing ? null : openRef);
 
-	// The list shown last (after changes), for new lists of the same view; see `refreshedMessages`.
+	// The list shown last (after changes, in the server's order), for new lists of the same view; see
+	// `refreshedMessages`.
 	// Plain, so updating them triggers nothing.
 	let shownKey = '';
 	let shownMessages: MessageSummary[] = [];
@@ -277,7 +283,7 @@
 		shownMessages = shown;
 		shownCursor = listView.cursor;
 		shownWaiting = listView.waiting;
-		return shown;
+		return newestFirst(shown);
 	});
 
 	const unread = $derived.by(() => {

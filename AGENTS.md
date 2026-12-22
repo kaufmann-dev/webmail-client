@@ -293,7 +293,9 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
   `src/lib/streamed.svelte.ts`), so the shell shows at once; data requests (navigations and
   refreshes) await the first stage, keeping the current view until then. A new list or mailboxes
   of the same view keep what was shown for accounts they still wait for, and the pages "Load more"
-  added (`src/lib/list-refresh.ts`). Narrowing the account selection within the same view hides
+  added (`src/lib/list-refresh.ts`). The page shows the loaded messages by date (`newestFirst`), but
+  pages and merges them in the server's order, which over IMAP is the order of arrival in the
+  folder. Narrowing the account selection within the same view hides
   the other accounts' messages at once (`narrowedScope`) while the new list loads, and links
   already lead to the narrowed view. The window's focus refreshes the list, except when focus
   comes back from the message frame. The refresh button in the list header does the same on demand

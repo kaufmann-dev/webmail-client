@@ -33,6 +33,14 @@ export function refreshedMessages(
 	return messages;
 }
 
+/**
+ * The messages as displayed, so each date header appears once. Only for display: paging and
+ * `refreshedMessages` need the server's order.
+ */
+export function newestFirst(messages: MessageSummary[]): MessageSummary[] {
+	return messages.toSorted((a, b) => time(b) - time(a));
+}
+
 /** Whether a message belongs in a list with `filter`, given its current flags. */
 export function matchesFilter(message: MessageSummary, filter: ListFilter): boolean {
 	if (filter === 'unread') return message.unread;
