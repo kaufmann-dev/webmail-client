@@ -4,9 +4,12 @@ const time = (message: MessageSummary) => Date.parse(message.date) || 0;
 
 /**
  * The messages to show when a new list of the view on screen arrives (a refresh, or its late
- * stage), newest first: its first page; the shown messages of accounts it still waits for, until
- * they answer; after "Load more" (`keepBelow`), the shown messages below its first page, so the
- * place in the list stays; and the `open` message, which a filtered view keeps while it is read.
+ * stage): its first page; the shown messages of accounts it still waits for, until they answer;
+ * after "Load more" (`keepBelow`), the shown messages below its first page, so the place in the
+ * list stays; and the `open` message, which a filtered view keeps while it is read.
+ *
+ * What is below the page goes by place in the list, not by date: over IMAP a message moved into a
+ * folder is listed by its arrival there but keeps its older date.
  */
 export function refreshedMessages(
 	next: MessagePage,
@@ -16,15 +19,18 @@ export function refreshedMessages(
 ): MessageSummary[] {
 	const pending = new Set(next.pending);
 	const fresh = new Set(next.messages.map((m) => m.ref));
-	const below = keepBelow && next.nextCursor !== null;
-	const oldest = next.messages.length ? time(next.messages[next.messages.length - 1]) : -Infinity;
-	const kept = shown.filter(
-		(m) =>
-			!fresh.has(m.ref) &&
-			(m.ref === open || pending.has(m.accountId) || (below && time(m) <= oldest))
+	const end = shown.findLastIndex((m) => fresh.has(m.ref)) + 1;
+	const below = keepBelow && next.nextCursor !== null ? shown.slice(end) : [];
+	const kept = (below.length ? shown.slice(0, end) : shown).filter(
+		(m) => !fresh.has(m.ref) && (m.ref === open || pending.has(m.accountId))
 	);
-	if (!kept.length) return next.messages;
-	return [...next.messages, ...kept].sort((a, b) => time(b) - time(a));
+	if (!below.length && !kept.length) return next.messages;
+	const messages = [...next.messages, ...below];
+	for (const message of kept) {
+		const older = messages.findIndex((m) => time(m) < time(message));
+		messages.splice(older < 0 ? messages.length : older, 0, message);
+	}
+	return messages;
 }
 
 /** Whether a message belongs in a list with `filter`, given its current flags. */

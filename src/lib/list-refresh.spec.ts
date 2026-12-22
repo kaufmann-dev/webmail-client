@@ -59,6 +59,18 @@ describe('refreshedMessages', () => {
 		);
 	});
 
+	it('keeps the pages below a first page that ends with an old message moved in', () => {
+		const list = [
+			msg('a', 4, '2026-10-06'),
+			msg('a', 3, '2025-01-01'),
+			msg('a', 2, '2026-10-03'),
+			msg('a', 1, '2026-10-02')
+		];
+		const once = refreshedMessages(page(list.slice(0, 2)), list, true, null);
+		expect(once).toEqual(list);
+		expect(refreshedMessages(page(list.slice(0, 2)), once, true, null)).toEqual(list);
+	});
+
 	it('keeps the open message when the new page leaves it out', () => {
 		const next = page([msg('a', 4, '2026-10-06'), msg('a', 1, '2026-10-01')]);
 		expect(refreshedMessages(next, shown, false, 'a:2').map((m) => m.ref)).toEqual([
