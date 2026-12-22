@@ -56,6 +56,13 @@ describe('attachmentText', () => {
 		);
 	});
 
+	it('reads Western European text that is not UTF-8', async () => {
+		const content = Buffer.from('Müller;12\n', 'latin1');
+		expect(await attachmentText({ filename: 'a.csv', contentType: 'text/csv', content })).toBe(
+			'Müller;12\n'
+		);
+	});
+
 	it('extracts the text of a PDF', async () => {
 		const text = await attachmentText({
 			filename: 'hello.pdf',

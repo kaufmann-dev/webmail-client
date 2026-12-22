@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { OfficeParser } from 'officeparser';
 import type { SupportedFileType } from 'officeparser';
 import { fileType, isPlainText } from '../../attachment-view';
@@ -56,7 +57,10 @@ export async function attachmentText(file: {
 }): Promise<string | null> {
 	const kind = attachmentKind(file.filename, file.contentType);
 	if (!kind) return null;
-	if (kind.plain) return file.content.toString('utf8');
+	if (kind.plain) {
+		// Text in another encoding is most likely Western European.
+		return new TextDecoder(isUtf8(file.content) ? 'utf-8' : 'windows-1252').decode(file.content);
+	}
 	if (file.content.length > MAX_PARSED_BYTES) return null;
 	try {
 		const ast = await OfficeParser.parseOffice(file.content, {
