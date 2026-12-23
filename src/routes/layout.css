@@ -13,8 +13,12 @@
 	--card-foreground: oklch(0.21 0.006 265);
 	--popover: #ffffff;
 	--popover-foreground: oklch(0.21 0.006 265);
-	--primary: oklch(0.53 0.19 255);
+	/* The blue accent of the design-system skill. --primary is a fill, --primary-strong the fill when hovered,
+	   and --primary-ink the accent as text, icon, or line on the page. */
+	--primary: #0376d9;
 	--primary-foreground: #ffffff;
+	--primary-strong: #004eb6;
+	--primary-ink: #0263b7;
 	--secondary: oklch(0.965 0.004 265);
 	--secondary-foreground: oklch(0.21 0.006 265);
 	--muted: oklch(0.965 0.004 265);
@@ -24,10 +28,10 @@
 	--destructive: oklch(0.577 0.245 27.325);
 	--border: oklch(0.915 0.005 265);
 	--input: oklch(0.87 0.006 265);
-	--ring: oklch(0.53 0.19 255);
+	--ring: var(--primary-ink);
 	/* Blue marks only selected or active items, primary actions, and focus. */
-	--selected: oklch(0.95 0.025 255);
-	--selected-foreground: oklch(0.45 0.17 255);
+	--selected: #deebfb;
+	--selected-foreground: #14508c;
 	--radius: 0.375rem;
 	/* Account identification colors; always shown next to the account label. Every pair is about 0.2
 	   or more apart in OKLab. Another hue would bring them closer, and so would a gray: neutral is
@@ -47,8 +51,10 @@
 	--card-foreground: oklch(0.94 0.004 265);
 	--popover: oklch(0.215 0.007 265);
 	--popover-foreground: oklch(0.94 0.004 265);
-	--primary: oklch(0.72 0.13 255);
-	--primary-foreground: oklch(0.165 0.006 265);
+	--primary: #2191ff;
+	--primary-foreground: #0c0e11;
+	--primary-strong: #5cb8ff;
+	--primary-ink: #4da1fe;
 	--secondary: oklch(0.22 0.007 265);
 	--secondary-foreground: oklch(0.94 0.004 265);
 	--muted: oklch(0.22 0.007 265);
@@ -58,9 +64,9 @@
 	--destructive: oklch(0.704 0.191 22.216);
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 16%);
-	--ring: oklch(0.6 0.13 255);
-	--selected: oklch(0.28 0.05 255);
-	--selected-foreground: oklch(0.85 0.08 255);
+	--ring: var(--primary-ink);
+	--selected: #172c46;
+	--selected-foreground: #a6ccf9;
 	/* The other account colors stay the same, so accounts look alike in both themes. */
 	--account-neutral: #ffffff;
 }
@@ -82,6 +88,8 @@
 	--color-secondary: var(--secondary);
 	--color-primary-foreground: var(--primary-foreground);
 	--color-primary: var(--primary);
+	--color-primary-strong: var(--primary-strong);
+	--color-primary-ink: var(--primary-ink);
 	--color-popover-foreground: var(--popover-foreground);
 	--color-popover: var(--popover);
 	--color-card-foreground: var(--card-foreground);
@@ -128,7 +136,7 @@
 	/* An input inside a larger field (`data-inner-input`) shows its focus on the field. */
 	:focus-visible:not([data-inner-input]),
 	:has(> [data-inner-input]:focus-visible) {
-		outline: 2px solid var(--primary) !important;
+		outline: 2px solid var(--primary-ink) !important;
 		outline-offset: 2px;
 	}
 	.tabular {

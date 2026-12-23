@@ -261,7 +261,7 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
 - Gray fills come only from three tokens, without opacity modifiers: `muted` for hover and quiet
   strips (date group headers, banners), `accent` for form fields and menu focus, and `input` for
   checkboxes. Lines use `border`.
-- Blue (`primary`, `selected`, `selected-foreground`) means only selected, active, primary action,
+- Blue (`primary` as a fill, `primary-ink` as text, icon, or line, `selected`, `selected-foreground`) means only selected, active, primary action,
   or focus: the open message, current folder, active filter and tabs, primary buttons, checked
   checkboxes, and the focus outline. Nothing else is blue.
 - Other color appears only as account colors (`--account-*`), always next to the account label.
