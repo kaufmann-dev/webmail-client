@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import Check from '@lucide/svelte/icons/check';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import TooltipButton from '#lib/components/tooltip-button.svelte';
 	import { eventWhen, formatAddress, senderName } from '#lib/format.js';
@@ -54,17 +55,17 @@
 	}
 </script>
 
-<section aria-label="Invitation" class="flex flex-col gap-2 rounded-md border p-3 text-sm">
+<section aria-label="Invitation" class="flex flex-col gap-3 rounded-md bg-muted p-4 text-sm">
 	<div class="flex items-start gap-2">
 		<CalendarDays class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
 		<div class="flex min-w-0 flex-col gap-0.5">
 			<span class="font-medium break-words">{invitation.title || '(no title)'}</span>
 			<span>{eventWhen(invitation)}{invitation.recurring ? ' · Repeats' : ''}</span>
 			{#if invitation.location}
-				<span class="break-words text-muted-foreground">{invitation.location}</span>
+				<span class="text-xs break-words text-muted-foreground">{invitation.location}</span>
 			{/if}
 			{#if invitation.organizer}
-				<span class="break-words text-muted-foreground">
+				<span class="text-xs break-words text-muted-foreground">
 					Organizer: {formatAddress(invitation.organizer)}
 				</span>
 			{/if}
@@ -72,20 +73,21 @@
 	</div>
 
 	{#if invitation.method === 'request' && invitation.organizedByYou}
-		<p class="break-words text-muted-foreground">
+		<p class="text-xs break-words text-muted-foreground">
 			Invited: {invitation.attendees.map(senderName).join(', ')}
 		</p>
 	{:else if invitation.method === 'request'}
 		<div class="flex flex-wrap gap-2" role="group" aria-label="Your answer">
 			{#each INVITATION_RESPONSES as response (response)}
 				<TooltipButton
-					variant={chosen === response ? 'secondary' : 'outline'}
+					variant="secondary"
 					size="sm"
 					aria-pressed={chosen === response}
 					disabled={sending}
 					tooltip="Send “{LABELS[response]}” to the organizer"
 					onclick={() => respond(response)}
 				>
+					{#if chosen === response}<Check />{/if}
 					{LABELS[response]}
 				</TooltipButton>
 			{/each}

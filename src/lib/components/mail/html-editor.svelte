@@ -81,6 +81,7 @@
 	let frame: HTMLIFrameElement | null = null;
 	let doc: Document | null = null;
 	let loaded = $state(false);
+	let focused = $state(false);
 	/** The selection inside the editor, kept while toolbar menus and dialogs take focus. */
 	let saved: Range | null = null;
 
@@ -273,6 +274,8 @@ a{color:#1a56c4}`;
 				remember();
 				refresh();
 			});
+			d.body.addEventListener('focus', () => (focused = true));
+			d.body.addEventListener('blur', () => (focused = false));
 			d.addEventListener('paste', onpaste);
 			d.addEventListener('dragover', (event) => {
 				if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
@@ -373,7 +376,6 @@ a{color:#1a56c4}`;
 		{tooltip}
 		{shortcut}
 		aria-pressed={active[format]}
-		class={active[format] ? 'bg-selected text-selected-foreground' : ''}
 		onclick={() => run(FORMATS[format])}
 	>
 		{#if format === 'bold'}<Bold />{:else if format === 'italic'}<Italic
@@ -383,12 +385,17 @@ a{color:#1a56c4}`;
 	</TooltipButton>
 {/snippet}
 
-<div class="overflow-hidden rounded-md border">
+<div
+	class={[
+		'overflow-hidden rounded-md bg-input',
+		focused && 'outline-2 outline-offset-2 outline-ring'
+	]}
+>
 	<div
 		role="toolbar"
 		aria-label="Formatting"
 		tabindex="-1"
-		class="flex flex-wrap items-center gap-0.5 border-b bg-background p-1"
+		class="flex flex-wrap items-center gap-0.5 p-1"
 		onmousedown={keepFocus}
 	>
 		{@render toggle('bold', 'Bold', 'Ctrl B')}
@@ -406,7 +413,7 @@ a{color:#1a56c4}`;
 			<DropdownMenu.Content align="start" onCloseAutoFocus={(event) => event.preventDefault()}>
 				{#each COLORS as [colorName, color] (color)}
 					<DropdownMenu.Item onSelect={() => run('foreColor', color)}>
-						<span class="size-3.5 rounded-sm border" style:background-color={color}></span>
+						<span class="size-3.5 rounded-xs" style:background-color={color}></span>
 						{colorName}
 					</DropdownMenu.Item>
 				{/each}
@@ -414,10 +421,10 @@ a{color:#1a56c4}`;
 				<DropdownMenu.Item onSelect={() => (colorOpen = true)}>Custom…</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
-		<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+		<span class="mx-1 h-5 w-px bg-accent" aria-hidden="true"></span>
 		{@render toggle('bullets', 'Bulleted list')}
 		{@render toggle('numbers', 'Numbered list')}
-		<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+		<span class="mx-1 h-5 w-px bg-accent" aria-hidden="true"></span>
 		<TooltipButton
 			variant="ghost"
 			size="icon-sm"
@@ -488,19 +495,21 @@ a{color:#1a56c4}`;
 		<Dialog.Header>
 			<Dialog.Title>Text color</Dialog.Title>
 		</Dialog.Header>
-		<form class="flex flex-col gap-4" onsubmit={applyColor}>
+		<form class="flex flex-col gap-6 max-sm:flex-1" onsubmit={applyColor}>
 			<div class="flex items-center gap-2">
 				<input
 					type="color"
 					value={validColor ? customColor.trim() : '#000000'}
 					oninput={(event) => (customColor = event.currentTarget.value.toUpperCase())}
-					class="h-8 w-10 shrink-0 cursor-pointer rounded-md border bg-background p-0.5"
+					class="h-10 w-12 shrink-0 cursor-pointer rounded-md bg-input p-1.5 pointer-coarse:h-11"
 					aria-label="Pick a color"
 				/>
 				<Input bind:value={customColor} placeholder="#C00000" aria-label="Hex color" />
 			</div>
 			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={() => (colorOpen = false)}>Cancel</Button>
+				<Button type="button" variant="secondary" onclick={() => (colorOpen = false)}>
+					Cancel
+				</Button>
 				<Button type="submit" disabled={!validColor}>Apply</Button>
 			</Dialog.Footer>
 		</form>
@@ -512,14 +521,14 @@ a{color:#1a56c4}`;
 		<Dialog.Header>
 			<Dialog.Title>Link</Dialog.Title>
 		</Dialog.Header>
-		<form class="flex flex-col gap-4" onsubmit={applyLink}>
+		<form class="flex flex-col gap-6 max-sm:flex-1" onsubmit={applyLink}>
 			<Input
 				bind:value={linkUrl}
 				placeholder="https://example.org or name@example.org"
 				aria-label="Address"
 			/>
 			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={() => (linkOpen = false)}>Cancel</Button>
+				<Button type="button" variant="secondary" onclick={() => (linkOpen = false)}>Cancel</Button>
 				<Button type="submit">Apply</Button>
 			</Dialog.Footer>
 		</form>

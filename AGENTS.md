@@ -255,19 +255,17 @@ pnpm db:generate       # after editing src/lib/server/db/schema.ts
 
 ## UI
 
-- Follow the flat (no shadows), lightly rounded (`--radius`), motionless defaults enforced in
-  `src/routes/layout.css`. Monochrome surfaces: a white light background and a soft near-black
-  dark one.
-- Gray fills come only from three tokens, without opacity modifiers: `muted` for hover and quiet
-  strips (date group headers, banners), `accent` for form fields and menu focus, and `input` for
-  checkboxes. Lines use `border`.
-- Blue (`primary` as a fill, `primary-ink` as text, icon, or line, `selected`, `selected-foreground`) means only selected, active, primary action,
-  or focus: the open message, current folder, active filter and tabs, primary buttons, checked
-  checkboxes, and the focus outline. Nothing else is blue.
-- Other color appears only as account colors (`--account-*`), always next to the account label.
-  There are six (`ACCOUNT_COLORS`), as many as stay clearly distinct; `neutral` is black on light
-  and white on dark. Menus that pick an account or its color show the squares, so they use `Select`,
-  not `NativeSelect`.
+- The interface uses the `design-system` skill. `src/routes/theme.css` and
+  `src/routes/theme.tailwind.css` are copies from it: never edit them here. The accent is
+  `data-accent` on `<html>`, in `src/app.html`. Do not define other accents.
+- Account colors (`ACCOUNT_COLORS`) are the theme's eight accents, shown only by
+  `account-swatch.svelte`, which sets `data-accent` on itself, always next to the account label.
+  Menus that pick an account or its color show the squares, so they use `Select`, not
+  `NativeSelect`.
+- Date group headers in the message list are solid gray bands with bold, full-contrast text.
+- The line at the edge of a scroll area comes from the `scroll-edges` utility (`layout.css`) with the
+  `scrollEdges` attachment (`src/lib/scroll-edges.ts`). Such an area takes no vertical padding, which
+  would move the line inwards; hide the lower line where nothing follows below the area.
 - Icon buttons explain themselves on hover with `TooltipButton` (`src/lib/components/tooltip-button.svelte`,
   `shortcut` for a keyboard key), not `title`. They still need an `sr-only` or `aria-label` name.
 - User actions show their result at once and finish in the background (`postAction` in

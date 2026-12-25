@@ -44,9 +44,9 @@
 	let password = $state('');
 </script>
 
-<details class="group border-t">
+<details class="group">
 	<summary
-		class="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-muted [&::-webkit-details-marker]:hidden"
+		class="flex h-10 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm -outline-offset-2 hover:bg-muted pointer-coarse:h-11 [&::-webkit-details-marker]:hidden"
 	>
 		<span class="font-medium">Connection</span>
 		<ChevronDown
@@ -54,7 +54,7 @@
 			aria-hidden="true"
 		/>
 	</summary>
-	<div class="flex flex-col gap-4 p-3 pt-2">
+	<div class="flex flex-col gap-6 p-4 pt-3">
 		<dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm sm:gap-x-6">
 			{#if account.connection.protocol === 'exchange'}
 				<dt class="text-muted-foreground">Protocol</dt>
@@ -93,12 +93,11 @@
 			{/if}
 		</dl>
 
-		<div class="border-t pt-4">
+		<div>
 			{#if account.provider === 'microsoft'}
 				<Button
 					href="/accounts/microsoft/connect?email={encodeURIComponent(account.email)}"
-					size="sm"
-					variant="outline"
+					variant="secondary"
 					data-sveltekit-reload
 				>
 					Reconnect with Microsoft
@@ -133,7 +132,7 @@
 					<input type="hidden" name="provider" value={account.provider} />
 					{#if account.connection.protocol === 'exchange'}
 						<div class="grid gap-4 sm:grid-cols-2">
-							<div class="grid gap-1.5">
+							<div class="grid gap-2">
 								<Label for="transport-{account.id}">Protocol</Label>
 								<NativeSelect
 									id="transport-{account.id}"
@@ -148,7 +147,7 @@
 									{/each}
 								</NativeSelect>
 							</div>
-							<div class="grid gap-1.5">
+							<div class="grid gap-2">
 								<Label for="server-{account.id}">Server</Label>
 								<Input
 									id="server-{account.id}"
@@ -160,7 +159,7 @@
 								/>
 							</div>
 						</div>
-						<div class="grid gap-1.5">
+						<div class="grid gap-2">
 							<Label for="username-{account.id}">User name</Label>
 							<Input
 								id="username-{account.id}"
@@ -178,7 +177,7 @@
 							</p>
 						</div>
 					{/if}
-					<div class="grid gap-1.5">
+					<div class="grid gap-2">
 						<Label for="password-{account.id}">
 							{account.provider === 'gmail' ? 'New app password' : 'New password'}
 						</Label>
@@ -199,8 +198,8 @@
 					{#if error}
 						<p class="text-sm wrap-anywhere text-destructive" role="alert">{error}</p>
 					{/if}
-					<div>
-						<Button type="submit" size="sm" disabled={saving}>
+					<div class="flex justify-end">
+						<Button type="submit" variant="soft" disabled={saving}>
 							{#if saving}<Spinner aria-label="Testing connection" />{/if}
 							Test and save
 						</Button>

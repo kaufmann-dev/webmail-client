@@ -70,7 +70,7 @@
 			>
 				<span class="flex h-5 items-center">{@render mark(account)}</span>
 				<span class="flex min-w-0 flex-1 flex-col">
-					<span class={['truncate', (active || current === account) && 'font-medium']}>
+					<span class={['truncate', (active || current === account) && 'font-semibold']}>
 						{account?.label ?? 'All accounts'}
 					</span>
 					{#if account && account.label !== account.email}
@@ -83,7 +83,7 @@
 						<span class="sr-only">Connection problem.</span>
 					{/if}
 					{#if count}
-						<span class="tabular text-xs text-muted-foreground">
+						<span class="text-xs text-muted-foreground tabular-nums">
 							{count}<span class="sr-only"> unread</span>
 						</span>
 					{/if}
@@ -106,12 +106,12 @@
 		aria-label="Include {account.label} in view"
 		onCheckedChange={() =>
 			goto(hrefFor(toggledScope(scope, account.id, accounts)), { reset: false })}
-		class="flex h-8 shrink-0 items-center rounded-xl px-2 outline-hidden select-none focus:bg-accent data-disabled:opacity-50"
+		class="flex h-8 shrink-0 items-center rounded-md px-2 outline-hidden select-none focus:bg-accent pointer-coarse:h-11 pointer-coarse:px-3.5 data-disabled:opacity-50"
 	>
 		<span
 			class={[
-				'flex size-4 items-center justify-center rounded-[5px]',
-				checked ? 'bg-primary text-primary-foreground' : 'bg-input'
+				'flex size-4 items-center justify-center rounded-xs border-[1.5px]',
+				checked ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground'
 			]}
 		>
 			{#if checked}<Check class="size-3.5" />{/if}
@@ -125,7 +125,7 @@
 			<button
 				{...props}
 				type="button"
-				class="flex w-full min-w-0 items-center gap-2 rounded-md border px-2 py-1.5 text-left hover:bg-muted aria-expanded:bg-accent"
+				class="flex w-full min-w-0 items-center gap-2 rounded-md bg-input px-3 py-2 text-left -outline-offset-2 hover:bg-accent aria-expanded:bg-accent"
 			>
 				{@render mark(current)}
 				<span

@@ -19,14 +19,13 @@
 	{label}
 	data-slot="select-item"
 	class={cn(
-		"relative flex min-h-7 w-full cursor-default items-center gap-2 rounded-xl py-1.5 pr-8 pl-2 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-		'data-highlighted:bg-accent data-highlighted:text-accent-foreground',
+		"relative flex min-h-8 w-full cursor-default items-center gap-2 rounded-md py-1 pr-9 pl-2 text-sm outline-hidden select-none data-highlighted:bg-accent pointer-coarse:min-h-11 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
 		className
 	)}
 	{...restProps}
 >
 	{#snippet children({ selected, highlighted })}
-		<span class="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
+		<span class="pointer-events-none absolute right-3 flex size-4 items-center justify-center">
 			{#if selected}
 				<CheckIcon class="pointer-events-none" />
 			{/if}

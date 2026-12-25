@@ -37,103 +37,108 @@
 
 <svelte:head><title>Connected apps · Mail</title></svelte:head>
 
-<section class="flex flex-col gap-4" aria-labelledby="connect">
-	<div class="flex flex-col gap-1">
-		<h1 id="connect" class="text-xl font-semibold">Connect an app</h1>
-		<p class="text-sm text-muted-foreground">
-			Add this URL as a remote MCP server (Streamable HTTP) in your AI agent. It opens a browser
-			window where you sign in with Pocket ID and choose the mail accounts it may use. No API key is
-			needed.
-		</p>
-	</div>
-	<CopyField value={data.mcpUrl} label="MCP URL" />
-</section>
-
-<section class="flex flex-col gap-4" aria-labelledby="apps">
-	<div class="flex flex-col gap-1">
-		<h2 id="apps" class="text-xl font-semibold">Connected apps</h2>
-		<p class="text-sm text-muted-foreground">
-			Each app can only use the mail accounts you allow here. Changes apply to its next request.
-		</p>
-	</div>
-
-	{#each apps as app (app.clientId)}
-		{const allowed = $derived(data.accounts.filter((account) => app.access[account.id]).length)}
-		<details class="group rounded-lg border">
-			<summary
-				class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 p-4 [&::-webkit-details-marker]:hidden"
-			>
-				<h3 class="min-w-0 truncate font-medium">{app.name}</h3>
-				<span class="text-sm text-muted-foreground">
-					{allowed
-						? `${allowed} of ${data.accounts.length} ${data.accounts.length === 1 ? 'account' : 'accounts'}`
-						: 'No accounts'}
-				</span>
-				<span class="flex-1"></span>
-				<span class="text-xs text-muted-foreground">
-					Authorized {longDate.format(app.grantedAt)}
-				</span>
-				<ChevronDown
-					class="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
-					aria-hidden="true"
-				/>
-			</summary>
-			<form
-				method="POST"
-				action="?/save"
-				class="flex flex-col gap-3 px-4 pb-4"
-				{@attach fromAction(enhance, () => () => {
-					saving.add(app.clientId);
-					return async ({ result, update }) => {
-						saving.delete(app.clientId);
-						if (result.type === 'success') {
-							toast.success(`Saved access for ${app.name}`);
-						} else if (result.type === 'failure') {
-							toast.error(
-								typeof result.data?.error === 'string'
-									? result.data.error
-									: `Could not save access for ${app.name}.`
-							);
-						} else if (result.type === 'error') {
-							toast.error(result.error?.message || `Could not save access for ${app.name}.`);
-						}
-						await update({ reset: false });
-					};
-				})}
-			>
-				<input type="hidden" name="clientId" value={app.clientId} />
-				{#if data.accounts.length}
-					<AccessGrantFields accounts={data.accounts} access={app.access} idPrefix={app.clientId} />
-				{:else}
-					<p class="text-sm text-muted-foreground">Add a mail account first.</p>
-				{/if}
-				<div class="flex flex-wrap gap-2">
-					<Button
-						type="submit"
-						size="sm"
-						disabled={!data.accounts.length || saving.has(app.clientId)}
-					>
-						Save access
-					</Button>
-					<span class="flex-1"></span>
-					<Button
-						variant="ghost"
-						size="sm"
-						class="text-destructive"
-						onclick={() => (revoking = { clientId: app.clientId, name: app.name })}
-					>
-						Revoke
-					</Button>
-				</div>
-			</form>
-		</details>
-	{:else}
-		<div class="flex flex-col gap-2 rounded-lg border p-4 text-sm">
-			<p class="font-medium">No apps connected yet</p>
-			<p class="text-muted-foreground">Add the MCP URL above to an AI agent to connect one.</p>
+<div class="flex flex-col gap-10">
+	<section class="flex flex-col gap-3" aria-labelledby="connect">
+		<div class="flex flex-col gap-1">
+			<h1 id="connect" class="text-xl font-semibold">Connect an app</h1>
+			<p class="text-sm text-muted-foreground">
+				Add this URL as a remote MCP server (Streamable HTTP) in your AI agent. It opens a browser
+				window where you sign in with Pocket ID and choose the mail accounts it may use. No API key
+				is needed.
+			</p>
 		</div>
-	{/each}
-</section>
+		<CopyField value={data.mcpUrl} label="MCP URL" />
+	</section>
+
+	<section class="flex flex-col gap-3" aria-labelledby="apps">
+		<div class="flex flex-col gap-1">
+			<h2 id="apps" class="text-base font-semibold">Connected apps</h2>
+			<p class="text-sm text-muted-foreground">
+				Each app can only use the mail accounts you allow here. Changes apply to its next request.
+			</p>
+		</div>
+
+		<div class="flex flex-col gap-2">
+			{#each apps as app (app.clientId)}
+				{const allowed = $derived(data.accounts.filter((account) => app.access[account.id]).length)}
+				<details class="group overflow-hidden rounded-lg bg-card">
+					<summary
+						class="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 p-4 -outline-offset-2 hover:bg-muted [&::-webkit-details-marker]:hidden"
+					>
+						<h3 class="min-w-0 truncate text-sm font-medium">{app.name}</h3>
+						<span class="text-xs text-muted-foreground">
+							{allowed
+								? `${allowed} of ${data.accounts.length} ${data.accounts.length === 1 ? 'account' : 'accounts'}`
+								: 'No accounts'}
+						</span>
+						<span class="flex-1"></span>
+						<span class="text-xs text-muted-foreground">
+							Authorized {longDate.format(app.grantedAt)}
+						</span>
+						<ChevronDown
+							class="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
+							aria-hidden="true"
+						/>
+					</summary>
+					<form
+						method="POST"
+						action="?/save"
+						class="flex flex-col gap-4 p-4"
+						{@attach fromAction(enhance, () => () => {
+							saving.add(app.clientId);
+							return async ({ result, update }) => {
+								saving.delete(app.clientId);
+								if (result.type === 'success') {
+									toast.success(`Saved access for ${app.name}`);
+								} else if (result.type === 'failure') {
+									toast.error(
+										typeof result.data?.error === 'string'
+											? result.data.error
+											: `Could not save access for ${app.name}.`
+									);
+								} else if (result.type === 'error') {
+									toast.error(result.error?.message || `Could not save access for ${app.name}.`);
+								}
+								await update({ reset: false });
+							};
+						})}
+					>
+						<input type="hidden" name="clientId" value={app.clientId} />
+						{#if data.accounts.length}
+							<AccessGrantFields
+								accounts={data.accounts}
+								access={app.access}
+								idPrefix={app.clientId}
+							/>
+						{:else}
+							<p class="text-sm text-muted-foreground">Add a mail account first.</p>
+						{/if}
+						<div class="flex justify-end gap-2">
+							<Button
+								variant="destructive"
+								onclick={() => (revoking = { clientId: app.clientId, name: app.name })}
+							>
+								Revoke
+							</Button>
+							<Button
+								type="submit"
+								variant="soft"
+								disabled={!data.accounts.length || saving.has(app.clientId)}
+							>
+								Save access
+							</Button>
+						</div>
+					</form>
+				</details>
+			{:else}
+				<div class="flex flex-col gap-1 rounded-lg border border-dashed p-4 text-sm">
+					<p class="font-medium">No apps connected yet</p>
+					<p class="text-muted-foreground">Add the MCP URL above to an AI agent to connect one.</p>
+				</div>
+			{/each}
+		</div>
+	</section>
+</div>
 
 <AlertDialog.Root
 	open={revoking !== null}
@@ -151,7 +156,7 @@
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 			<AlertDialog.Action
-				class="bg-destructive text-white hover:bg-destructive/90"
+				variant="destructive-confirm"
 				onclick={() => {
 					if (revoking) revoke(revoking.clientId);
 					revoking = null;

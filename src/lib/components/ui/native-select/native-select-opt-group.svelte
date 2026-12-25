@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from '#lib/utils.js';
+	import { type WithElementRef } from '#lib/utils.js';
 	import type { HTMLOptgroupAttributes } from 'svelte/elements';
 
 	let {
@@ -10,11 +10,6 @@
 	}: WithElementRef<HTMLOptgroupAttributes> = $props();
 </script>
 
-<optgroup
-	bind:this={ref}
-	data-slot="native-select-optgroup"
-	class={cn('bg-[Canvas] text-[CanvasText]', className)}
-	{...restProps}
->
+<optgroup bind:this={ref} data-slot="native-select-optgroup" class={className} {...restProps}>
 	{@render children?.()}
 </optgroup>

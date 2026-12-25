@@ -44,15 +44,16 @@
 		setTimeout(() => URL.revokeObjectURL(url), 60_000);
 	}
 
-	const linkClass = 'flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-muted';
+	const linkClass =
+		'flex h-8 min-w-0 items-center gap-2 rounded-md px-3 text-left -outline-offset-2 hover:bg-accent pointer-coarse:h-11';
 </script>
 
 {#snippet label()}
-	<span class="min-w-0 truncate">{info.filename}</span>
-	<span class="shrink-0 text-xs text-muted-foreground">{fileSize(info.size)}</span>
+	<span class="min-w-0 truncate font-medium">{info.filename}</span>
+	<span class="shrink-0 text-xs">{fileSize(info.size)}</span>
 {/snippet}
 
-<li class="flex max-w-80 items-center gap-0.5 rounded-md border p-0.5 text-sm">
+<li class="flex max-w-80 items-center gap-0.5 rounded-md bg-muted text-sm">
 	{#if href && type}
 		<a {href} target="_blank" class={linkClass}>
 			{@render label()}
@@ -80,7 +81,7 @@
 			<span class="sr-only">(opens in a new tab)</span>
 		</button>
 	{:else}
-		<span class="flex min-w-0 items-center gap-2 px-2 py-1">{@render label()}</span>
+		<span class="flex min-w-0 items-center gap-2 px-3">{@render label()}</span>
 	{/if}
 	{#if onremove}
 		<TooltipButton variant="ghost" size="icon-sm" tooltip="Remove" onclick={onremove}>

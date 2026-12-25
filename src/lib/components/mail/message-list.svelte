@@ -101,26 +101,23 @@
 
 <div role="region" aria-label="Messages">
 	{#each groups as group, index (group.messages[0].ref)}
-		<section aria-labelledby="date-group-{index}" class="border-t first:border-t-0">
+		<section aria-labelledby="date-group-{index}" class="pt-2 first:pt-0">
 			<!-- Pinned one pixel above the edge: at some scroll positions rounding leaves a gap there,
-			     which would show the messages behind. -->
-			<h2
-				id="date-group-{index}"
-				class="sticky -top-px z-10 border-b bg-muted px-3 py-1.5 text-xs font-semibold"
-			>
-				{group.label}
+			     which would show the messages behind. The page color around the band hides them too. -->
+			<h2 id="date-group-{index}" class="sticky -top-px z-10 bg-background pt-px pb-1">
+				<span class="block rounded-md bg-muted px-3 py-1.5 text-xs font-semibold">
+					{group.label}
+				</span>
 			</h2>
-			<ul class="divide-y">
+			<ul class="flex flex-col gap-0.5">
 				{#each group.messages as message (message.ref)}
 					{const account = $derived(accounts.get(message.accountId))}
 					{const open = $derived(message.ref === openRef)}
 					{const unread = $derived(message.unread && !open)}
 					<li
 						class={[
-							'flex items-stretch bg-clip-padding',
-							open
-								? 'relative bg-selected before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary'
-								: 'hover:bg-muted'
+							'flex items-stretch rounded-md',
+							open || selected.has(message.ref) ? 'bg-selected' : 'hover:bg-muted'
 						]}
 						draggable="true"
 						ondragstart={(event) => startDrag(event, message)}
@@ -139,7 +136,7 @@
 						</div>
 						<a
 							href={hrefFor(message)}
-							class="flex min-w-0 flex-1 flex-col gap-0.5 px-3 py-2"
+							class="flex min-w-0 flex-1 flex-col gap-0.5 rounded-md px-3 py-2 -outline-offset-2"
 							aria-current={open ? 'true' : undefined}
 							data-ref={message.ref}
 							draggable="false"
@@ -169,7 +166,7 @@
 								{/if}
 								<time
 									datetime={message.date}
-									class="tabular shrink-0 text-xs text-muted-foreground"
+									class="shrink-0 text-xs text-muted-foreground tabular-nums"
 								>
 									{listDate(message.date)}
 								</time>
@@ -181,7 +178,7 @@
 										unread ? 'font-medium' : 'text-muted-foreground'
 									]}
 								>
-									{#if message.draft}<span class="text-destructive">
+									{#if message.draft}<span class="font-medium text-foreground">
 											Draft ·
 										</span>{/if}{message.subject || '(no subject)'}
 								</span>
@@ -205,7 +202,7 @@
 <!-- Drag image, off screen but rendered, as browsers require. The transparent padding keeps the
 label clear of the pointer, so the folder under it stays visible. -->
 <div bind:this={dragImage} class="fixed -top-96 left-0 pt-5 pl-4" aria-hidden="true">
-	<div class="max-w-64 truncate rounded-md border bg-background px-2 py-1 text-sm">
+	<div class="max-w-64 truncate rounded-md border bg-popover px-3 py-1.5 text-sm">
 		{dragText}
 	</div>
 </div>

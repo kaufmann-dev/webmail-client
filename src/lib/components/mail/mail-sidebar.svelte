@@ -160,9 +160,9 @@
 	function linkClass(active: boolean, destination?: MoveDestination) {
 		const dropping = destination && accepts && sameDestination(dropTarget, destination);
 		return [
-			'flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm',
-			active ? 'bg-selected font-medium text-selected-foreground' : 'hover:bg-muted',
-			dropping && 'bg-accent outline-1 -outline-offset-1 outline-foreground outline-dashed'
+			'flex h-8 min-w-0 items-center gap-2 rounded-md px-3 text-sm -outline-offset-2 pointer-coarse:h-11',
+			active ? 'bg-muted font-semibold' : 'hover:bg-muted',
+			dropping && 'bg-selected outline-2 outline-ring outline-dashed'
 		];
 	}
 </script>
@@ -175,7 +175,7 @@
 			<TooltipButton
 				variant="ghost"
 				size="icon-xs"
-				class="shrink-0"
+				class="pointer-coarse:h-11 pointer-coarse:w-8"
 				tooltip="{action} {link.label}"
 				aria-expanded={row.expanded}
 				onclick={() => toggle(`${account?.id}:${link.key}`)}
@@ -184,7 +184,7 @@
 				<span class="sr-only">{action} {link.label}</span>
 			</TooltipButton>
 		{:else if nested}
-			<span class="w-6 shrink-0" aria-hidden="true"></span>
+			<span class="w-6 shrink-0 pointer-coarse:w-8" aria-hidden="true"></span>
 		{/if}
 		{@render folderLink(link, 0)}
 		{#if account && link.entry && onfolder && (!link.entry.role || account.provider !== 'gmail')}
@@ -201,7 +201,7 @@
 					{...props}
 					variant="ghost"
 					size="icon-xs"
-					class="shrink-0 lg:hidden lg:group-focus-within:inline-flex lg:group-hover:inline-flex lg:aria-expanded:inline-flex"
+					class="lg:hidden lg:group-focus-within:inline-flex lg:group-hover:inline-flex lg:aria-expanded:inline-flex pointer-coarse:size-11"
 					tooltip="Folder actions"
 				>
 					<Ellipsis />
@@ -244,18 +244,18 @@
 		href={href(scope, link.key)}
 		class={[linkClass(active, link.destination), 'flex-1']}
 		{...droppable(link.destination)}
-		style:padding-left="{0.5 + depth * 0.75}rem"
+		style:padding-left="{0.75 + depth * 0.75}rem"
 		aria-current={active ? 'page' : undefined}
 		onclick={onnavigate}
 	>
 		<span class="min-w-0 flex-1 truncate">{link.label}</span>
 		{#if link.unread}
-			<span class="tabular text-xs">{link.unread}<span class="sr-only"> unread</span></span>
+			<span class="text-xs tabular-nums">{link.unread}<span class="sr-only"> unread</span></span>
 		{/if}
 	</a>
 {/snippet}
 
-<nav aria-label="Mailboxes" class="flex flex-col gap-4 p-2">
+<nav aria-label="Mailboxes" class="flex flex-col gap-4 max-lg:px-4 max-lg:pb-4">
 	{#if accounts.length}
 		<AccountSwitcher
 			{accounts}
@@ -274,13 +274,14 @@
 			</div>
 			{#if sections.custom.length || (account && onfolder)}
 				<div class="flex flex-col">
-					<div class="flex items-center justify-between pb-1 pl-2">
-						<h2 class="text-xs font-medium text-muted-foreground">Folders</h2>
+					<div class="flex h-8 items-center justify-between pl-3">
+						<h2 class="text-xs font-semibold">Folders</h2>
 						{#if account && onfolder}
 							{const accountId = $derived(account.id)}
 							<TooltipButton
 								variant="ghost"
 								size="icon-xs"
+								class="pointer-coarse:size-11"
 								tooltip="New folder"
 								onclick={() => onfolder({ kind: 'create', accountId, parent: null })}
 							>
@@ -295,13 +296,13 @@
 				</div>
 			{/if}
 		{:else if loading}
-			<Spinner aria-label="Loading folders" class="mx-2" />
+			<Spinner aria-label="Loading folders" class="mx-3" />
 		{:else}
-			<p class="px-2 text-sm text-muted-foreground">
+			<p class="px-3 text-sm text-muted-foreground">
 				The folders could not be loaded.
 				<a
 					href={resolve('/(app)/settings/accounts')}
-					class="text-foreground underline underline-offset-2"
+					class="text-primary-ink hover:underline"
 					onclick={onnavigate}
 				>
 					Check the account

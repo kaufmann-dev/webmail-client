@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { scrollEdges } from '#lib/scroll-edges.js';
 
 	let { children } = $props();
 
@@ -10,19 +11,22 @@
 	];
 </script>
 
-<div class="relative min-h-0 flex-1 overflow-y-auto">
-	<div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
-		<nav aria-label="Settings" class="flex gap-1 border-b">
+<div
+	class="scroll-edges relative min-h-0 flex-1 overflow-y-auto px-4 after:hidden"
+	{@attach scrollEdges}
+>
+	<div class="mx-auto flex max-w-160 flex-col gap-6 py-6">
+		<nav aria-label="Settings" class="flex gap-1">
 			{#each tabs as tab (tab.href)}
 				{const active = $derived(page.url.pathname.startsWith(tab.href))}
 				<a
 					href={tab.href}
 					aria-current={active ? 'page' : undefined}
 					class={[
-						'-mb-px border-b-2 px-3 py-2 text-sm',
+						'flex h-10 items-center rounded-full px-4 text-sm font-medium pointer-coarse:h-11',
 						active
-							? 'border-primary-ink font-medium'
-							: 'border-transparent text-muted-foreground hover:text-foreground'
+							? 'bg-primary-soft text-primary-soft-foreground'
+							: 'text-muted-foreground hover:bg-muted'
 					]}
 				>
 					{tab.label}

@@ -2,7 +2,6 @@
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
 	import { page } from '$app/state';
-	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import { authClient } from '#lib/auth-client.js';
 	import AccessGrantFields from '#lib/components/access-grant-fields.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
@@ -27,10 +26,11 @@
 
 <svelte:head><title>Authorize {data.client.name} · Mail</title></svelte:head>
 
-<main class="mx-auto flex max-w-xl flex-col gap-6 px-4 py-16">
+<main
+	class="mx-auto flex max-w-160 flex-col gap-6 bg-card p-4 max-sm:min-h-svh sm:my-10 sm:rounded-xl sm:p-6"
+>
 	<div class="flex flex-col gap-2">
-		<ShieldCheck class="size-6" />
-		<h1 class="text-2xl font-semibold break-words">Allow {data.client.name} to use your mail?</h1>
+		<h1 class="text-xl font-semibold break-words">Allow {data.client.name} to use your mail?</h1>
 		{#if data.client.redirectHosts.length}
 			<p class="text-sm break-words text-muted-foreground">
 				You will be returned to {data.client.redirectHosts.join(', ')}.
@@ -41,7 +41,7 @@
 	<form
 		method="POST"
 		action="{page.url.search}&/grant"
-		class="flex flex-col gap-4"
+		class="flex flex-col gap-6"
 		{@attach fromAction(enhance, () => () => {
 			pending = 'accept';
 			error = null;
@@ -55,8 +55,8 @@
 			};
 		})}
 	>
-		<div class="flex flex-col gap-2">
-			<h2 class="font-medium">Choose which accounts it may use</h2>
+		<div class="flex flex-col gap-3">
+			<h2 class="text-base font-semibold">Choose which accounts it may use</h2>
 			{#if data.accounts.length}
 				<AccessGrantFields accounts={data.accounts} access={data.access} idPrefix="grant" />
 			{:else}
@@ -72,9 +72,9 @@
 			</Alert.Root>
 		{/if}
 
-		<div class="flex flex-wrap justify-end gap-3">
+		<div class="flex justify-end gap-2 max-sm:*:flex-1">
 			<Button
-				variant="outline"
+				variant="secondary"
 				disabled={pending !== null}
 				onclick={() => {
 					pending = 'deny';

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import { authClient } from '#lib/auth-client.js';
+	import Logo from '#lib/components/logo.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
@@ -26,10 +27,13 @@
 
 <svelte:head><title>Sign in · Mail</title></svelte:head>
 
-<main class="mx-auto flex max-w-sm flex-col gap-6 px-4 pt-24">
+<main
+	class="mx-auto flex min-h-svh w-80 max-w-full flex-col justify-center gap-6 px-4 py-6 sm:px-0"
+>
+	<Logo />
 	<div class="flex flex-col gap-2">
 		<h1 class="text-2xl font-semibold">Mail</h1>
-		<p class="text-muted-foreground">
+		<p class="text-sm text-muted-foreground">
 			{data.oauthRequest
 				? 'Sign in to connect your AI app to your mail.'
 				: 'Sign in to read and send mail from all your accounts.'}
@@ -43,7 +47,7 @@
 			</Alert.Description>
 		</Alert.Root>
 	{/if}
-	<Button size="lg" onclick={signIn} disabled={pending}>
+	<Button onclick={signIn} disabled={pending}>
 		{#if pending}
 			<Spinner aria-label="Redirecting to Pocket ID" />
 		{:else}
@@ -51,7 +55,7 @@
 		{/if}
 		Sign in with Pocket ID
 	</Button>
-	<nav aria-label="Legal" class="flex gap-4 text-sm">
+	<nav aria-label="Legal" class="flex gap-4 text-xs">
 		<a
 			href="https://legal.kaufmann.dev/imprint?site=mail.kaufmann.dev"
 			class="text-muted-foreground hover:text-foreground"

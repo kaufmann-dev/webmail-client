@@ -34,7 +34,7 @@
 
 <svelte:head><title>Add account · Mail</title></svelte:head>
 
-<section class="flex flex-col gap-6">
+<section class="flex flex-col gap-6 rounded-xl bg-card p-4 sm:p-6">
 	<h1 class="text-xl font-semibold">Add account</h1>
 
 	<fieldset class="flex flex-col gap-2">
@@ -43,8 +43,8 @@
 			{#each ['gmail', 'purelymail', 'microsoft', 'exchange'] as const as option (option)}
 				<label
 					class={[
-						'flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm',
-						provider === option ? 'border-primary-ink bg-selected font-medium' : 'hover:bg-accent'
+						'flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium pointer-coarse:h-11',
+						provider === option ? 'bg-selected' : 'bg-muted hover:bg-accent'
 					]}
 				>
 					<input type="radio" name="provider-choice" value={option} bind:group={provider} />
@@ -52,7 +52,7 @@
 				</label>
 			{/each}
 		</div>
-		<p class="text-sm text-muted-foreground">{HELP[provider]}</p>
+		<p class="text-xs text-muted-foreground">{HELP[provider]}</p>
 	</fieldset>
 
 	{#if provider === 'microsoft'}
@@ -71,14 +71,14 @@
 				data-sveltekit-reload
 				class="flex flex-col gap-4"
 			>
-				<div class="grid gap-1.5">
+				<div class="grid gap-2">
 					<Label for="ms-email">Email address</Label>
 					<Input id="ms-email" name="email" type="email" required autocomplete="email" />
 				</div>
 				{#if data.microsoftError}
 					<p class="text-sm wrap-anywhere text-destructive" role="alert">{data.microsoftError}</p>
 				{/if}
-				<div><Button type="submit">Continue with Microsoft</Button></div>
+				<div class="flex justify-end"><Button type="submit">Continue with Microsoft</Button></div>
 			</form>
 		{/if}
 	{:else}
@@ -95,7 +95,7 @@
 			})}
 		>
 			<input type="hidden" name="provider" value={provider} />
-			<div class="grid gap-1.5">
+			<div class="grid gap-2">
 				<Label for="email">Email address</Label>
 				<Input
 					id="email"
@@ -106,7 +106,7 @@
 					value={form?.email ?? ''}
 				/>
 			</div>
-			<div class="grid gap-1.5">
+			<div class="grid gap-2">
 				<Label for="displayName">Sender name</Label>
 				<Input
 					id="displayName"
@@ -116,13 +116,13 @@
 				/>
 			</div>
 			{#if provider === 'exchange'}
-				<div class="grid gap-1.5">
+				<div class="grid gap-2">
 					<Label for="transport">Protocol</Label>
 					<NativeSelect
 						id="transport"
 						name="transport"
 						value={form?.transport ?? 'ews'}
-						class="w-72 max-w-full"
+						class="w-full"
 					>
 						{#each EXCHANGE_TRANSPORTS as option (option)}
 							<NativeSelectOption value={option}>
@@ -130,11 +130,11 @@
 							</NativeSelectOption>
 						{/each}
 					</NativeSelect>
-					<p class="text-sm text-muted-foreground">
+					<p class="text-xs text-muted-foreground">
 						Use OWA if your organization blocks /EWS/Exchange.asmx.
 					</p>
 				</div>
-				<div class="grid gap-1.5">
+				<div class="grid gap-2">
 					<Label for="server">Server</Label>
 					<Input
 						id="server"
@@ -145,7 +145,7 @@
 						value={form?.server ?? ''}
 					/>
 				</div>
-				<div class="grid gap-1.5">
+				<div class="grid gap-2">
 					<Label for="username">User name</Label>
 					<Input
 						id="username"
@@ -154,10 +154,10 @@
 						placeholder="DOMAIN\user"
 						value={form?.username ?? ''}
 					/>
-					<p class="text-sm text-muted-foreground">Leave empty to sign in with the address.</p>
+					<p class="text-xs text-muted-foreground">Leave empty to sign in with the address.</p>
 				</div>
 			{/if}
-			<div class="grid gap-1.5">
+			<div class="grid gap-2">
 				<Label for="password">{provider === 'gmail' ? 'App password' : 'Password'}</Label>
 				<Input id="password" name="password" type="password" required autocomplete="off" />
 			</div>
@@ -166,7 +166,7 @@
 					<Alert.Title class="wrap-anywhere">{form.error}</Alert.Title>
 				</Alert.Root>
 			{/if}
-			<div>
+			<div class="flex justify-end">
 				<Button type="submit" disabled={pending}>
 					{#if pending}<Spinner aria-label="Testing connection" />{/if}
 					Test and add

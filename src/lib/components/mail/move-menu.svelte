@@ -18,7 +18,7 @@
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
-				<TooltipButton {...props} variant="ghost" size="sm" tooltip="Move to folder">
+				<TooltipButton {...props} variant="ghost" size="icon-sm" tooltip="Move to folder">
 					<FolderInput />
 					<span class="sr-only">Move to folder</span>
 				</TooltipButton>

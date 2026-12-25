@@ -18,14 +18,14 @@
 <div
 	bind:this={ref}
 	data-slot="dialog-footer"
-	class={cn('flex flex-col-reverse gap-2 gap-2 sm:flex-row sm:justify-end', className)}
+	class={cn('flex justify-end gap-2 max-sm:mt-auto max-sm:*:flex-1', className)}
 	{...restProps}
 >
 	{@render children?.()}
 	{#if showCloseButton}
 		<DialogPrimitive.Close>
 			{#snippet child({ props })}
-				<Button variant="outline" {...props}>Close</Button>
+				<Button variant="secondary" {...props}>Close</Button>
 			{/snippet}
 		</DialogPrimitive.Close>
 	{/if}

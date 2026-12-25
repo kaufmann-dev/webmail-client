@@ -16,3 +16,7 @@ bun.lockb
 /.gemini/
 /.opencode/
 skills-lock.json
+
+# Copied from the design-system skill, unchanged
+/src/routes/theme.css
+/src/routes/theme.tailwind.css

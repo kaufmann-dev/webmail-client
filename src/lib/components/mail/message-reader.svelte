@@ -28,6 +28,7 @@
 		MessageSummary
 	} from '#lib/mail-types.js';
 	import type { MoveDestination } from '#lib/move-targets.js';
+	import { scrollEdges } from '#lib/scroll-edges.js';
 
 	let {
 		message,
@@ -84,50 +85,68 @@
 	}
 </script>
 
-<article class="@container flex min-h-0 flex-col" aria-label="Message">
-	<!-- In a narrow reader the labels hide and the buttons tighten, so the toolbar keeps one row. -->
-	<div
-		class="flex flex-wrap items-center gap-0.5 border-b p-2 @max-2xl:[&>[data-slot=button]]:px-1.5"
+<!-- The three ways to answer: in the toolbar, and on phones in a row of their own at the bottom. -->
+{#snippet answers(inToolbar: boolean)}
+	{const size = $derived(inToolbar ? 'sm' : 'default')}
+	{const button = $derived(
+		inToolbar ? '@max-2xl:size-8 @max-2xl:px-0 pointer-coarse:@max-2xl:size-11' : 'flex-1 px-2'
+	)}
+	{const text = $derived(inToolbar ? '@max-2xl:sr-only' : '')}
+	<TooltipButton
+		href={compose({ reply: message.ref })}
+		variant="soft"
+		{size}
+		class={button}
+		tooltip="Reply"
+		shortcut="r"
 	>
-		<TooltipButton href={closeHref} variant="ghost" size="sm" class="lg:hidden" tooltip="Back">
+		<Reply />
+		<span class={text}>Reply</span>
+	</TooltipButton>
+	<TooltipButton
+		href={compose({ reply: message.ref, all: '1' })}
+		variant="secondary"
+		{size}
+		class={button}
+		tooltip="Reply all"
+		shortcut="a"
+	>
+		<ReplyAll />
+		<span class={text}>Reply all</span>
+	</TooltipButton>
+	<TooltipButton
+		href={compose({ forward: message.ref })}
+		variant="secondary"
+		{size}
+		class={button}
+		tooltip="Forward"
+		shortcut="f"
+	>
+		<Forward />
+		<span class={text}>Forward</span>
+	</TooltipButton>
+{/snippet}
+
+<article class="@container flex min-h-0 flex-1 flex-col" aria-label="Message">
+	<div class="flex flex-wrap items-center gap-0.5 p-4 max-sm:px-2 max-sm:py-1">
+		<TooltipButton
+			href={closeHref}
+			variant="ghost"
+			size="icon-sm"
+			class="max-sm:mr-auto lg:hidden"
+			tooltip="Back"
+		>
 			<ArrowLeft />
 			<span class="sr-only">Back</span>
 		</TooltipButton>
-		<TooltipButton
-			href={compose({ reply: message.ref })}
-			variant="ghost"
-			size="sm"
-			tooltip="Reply"
-			shortcut="r"
-		>
-			<Reply />
-			<span class="@max-2xl:sr-only">Reply</span>
-		</TooltipButton>
-		<TooltipButton
-			href={compose({ reply: message.ref, all: '1' })}
-			variant="ghost"
-			size="sm"
-			tooltip="Reply all"
-			shortcut="a"
-		>
-			<ReplyAll />
-			<span class="@max-2xl:sr-only">Reply all</span>
-		</TooltipButton>
-		<TooltipButton
-			href={compose({ forward: message.ref })}
-			variant="ghost"
-			size="sm"
-			tooltip="Forward"
-			shortcut="f"
-		>
-			<Forward />
-			<span class="@max-2xl:sr-only">Forward</span>
-		</TooltipButton>
-		<span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+		<div class="flex items-center gap-1 max-sm:hidden">
+			{@render answers(true)}
+		</div>
+		<span class="mx-2 h-5 w-px bg-border max-sm:hidden" aria-hidden="true"></span>
 		{#if role !== 'archive'}
 			<TooltipButton
 				variant="ghost"
-				size="sm"
+				size="icon-sm"
 				tooltip="Archive"
 				shortcut="e"
 				onclick={() => onaction('move', { target: 'archive' })}
@@ -138,7 +157,7 @@
 		{/if}
 		<TooltipButton
 			variant="ghost"
-			size="sm"
+			size="icon-sm"
 			tooltip="Mark unread"
 			shortcut="u"
 			onclick={() => onaction('flag', { seen: 'false' })}
@@ -148,7 +167,7 @@
 		</TooltipButton>
 		<TooltipButton
 			variant="ghost"
-			size="sm"
+			size="icon-sm"
 			tooltip={message.starred ? 'Unstar' : 'Star'}
 			aria-pressed={message.starred}
 			onclick={() => onaction('flag', { flagged: String(!message.starred) })}
@@ -160,7 +179,7 @@
 		{#if role === 'spam'}
 			<TooltipButton
 				variant="ghost"
-				size="sm"
+				size="icon-sm"
 				tooltip="Not spam"
 				onclick={() => onaction('move', { target: 'inbox' })}
 			>
@@ -170,7 +189,7 @@
 		{:else}
 			<TooltipButton
 				variant="ghost"
-				size="sm"
+				size="icon-sm"
 				tooltip="Report spam"
 				onclick={() => onaction('move', { target: 'spam' })}
 			>
@@ -181,8 +200,8 @@
 		{#if role === 'trash' || role === 'spam'}
 			<TooltipButton
 				variant="ghost"
-				size="sm"
-				class="ml-auto text-destructive"
+				size="icon-sm"
+				class="hover:text-destructive sm:ml-auto"
 				tooltip="Delete forever"
 				onclick={ondeleteforever}
 			>
@@ -192,8 +211,8 @@
 		{:else}
 			<TooltipButton
 				variant="ghost"
-				size="sm"
-				class="ml-auto"
+				size="icon-sm"
+				class="sm:ml-auto"
 				tooltip="Move to trash"
 				shortcut="#"
 				onclick={() => onaction('move', { target: 'trash' })}
@@ -204,15 +223,20 @@
 		{/if}
 	</div>
 
-	<div class="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+	<div
+		class="scroll-edges relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 [--edge-gap:1rem] sm:after:hidden"
+		{@attach scrollEdges}
+	>
 		<header class="flex flex-col gap-2">
 			<h1 class="text-xl font-semibold break-words">{message.subject || '(no subject)'}</h1>
-			<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 text-sm">
+			<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
 				<div class="flex min-w-0 flex-col gap-0.5">
-					<span class="font-medium break-words">
+					<span class="text-sm font-medium break-words">
 						{senderName(message.from)}
 						{#if message.from?.name}
-							<span class="font-normal text-muted-foreground">&lt;{message.from.address}&gt;</span>
+							<span class="text-xs font-normal text-muted-foreground">
+								&lt;{message.from.address}&gt;
+							</span>
 						{/if}
 					</span>
 					{#if message.to.length}
@@ -245,11 +269,11 @@
 
 		{#if detail}
 			{#if detail.hasRemoteImages && !allowRemote}
-				<div class="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
+				<div class="flex flex-wrap items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
 					<span class="flex-1">
 						Remote images are blocked in Spam to keep senders from tracking you.
 					</span>
-					<Button variant="outline" size="sm" onclick={() => (loadRemote = true)}>
+					<Button variant="secondary" size="sm" onclick={() => (loadRemote = true)}>
 						Load images
 					</Button>
 				</div>
@@ -266,7 +290,7 @@
 
 			{#if detail.attachments.length}
 				<section aria-labelledby="attachments-heading" class="flex flex-col gap-2">
-					<h2 id="attachments-heading" class="text-sm font-medium">
+					<h2 id="attachments-heading" class="text-sm font-semibold">
 						{detail.attachments.length} attachment{detail.attachments.length === 1 ? '' : 's'}
 					</h2>
 					<ul class="flex flex-wrap gap-2">
@@ -277,23 +301,28 @@
 				</section>
 			{/if}
 
-			<section aria-label="Conversation" class="flex flex-col gap-2 border-t pt-4">
+			<section aria-label="Conversation" class="flex flex-col gap-2 pb-4">
 				{#if thread}
-					<h2 class="text-sm font-medium">Conversation ({thread.length})</h2>
-					<ol class="flex flex-col">
+					<h2 class="text-sm font-semibold">Conversation ({thread.length})</h2>
+					<ol class="-mx-3 flex flex-col gap-0.5">
 						{#each thread as item (item.ref)}
 							<li>
 								<a
 									href={hrefFor(item)}
 									class={[
-										'flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent',
-										item.messageId === message.messageId && 'font-medium'
+										'flex h-8 min-w-0 items-center gap-2 rounded-md px-3 text-sm pointer-coarse:h-11',
+										item.messageId === message.messageId
+											? 'bg-muted font-semibold'
+											: 'hover:bg-muted'
 									]}
 								>
 									<span class="min-w-0 flex-1 truncate">
 										{senderName(item.from)}: {item.subject}
 									</span>
-									<time datetime={item.date} class="shrink-0 text-xs text-muted-foreground">
+									<time
+										datetime={item.date}
+										class="shrink-0 text-xs font-normal text-muted-foreground tabular-nums"
+									>
 										{longDate(item.date)}
 									</time>
 								</a>
@@ -303,7 +332,7 @@
 				{:else}
 					<div class="flex items-center gap-2">
 						<Button
-							variant="outline"
+							variant="secondary"
 							size="sm"
 							onclick={loadThread}
 							disabled={threadState === 'loading'}
@@ -320,5 +349,9 @@
 		{:else}
 			<Spinner aria-label="Loading message" class="mx-auto" />
 		{/if}
+	</div>
+
+	<div class="flex gap-2 px-4 py-2 sm:hidden">
+		{@render answers(false)}
 	</div>
 </article>

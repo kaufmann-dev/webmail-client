@@ -59,19 +59,14 @@ blockquote{margin:0 0 0 .5em;padding-left:.75em;border-left:2px solid #ccc}`;
 		if (!doc) return;
 		// The content's own height, rounded up: `scrollHeight` rounds fractional heights (11pt fonts)
 		// down, leaving a scrollbar, and never drops below the frame, so the frame would not shrink.
-		// The frame's border and any horizontal scrollbar come on top. The border is read from its
-		// computed style: at fractional scales (1.65) it snaps to device pixels, and deriving it from
-		// rounded sizes gives a different result with and without the vertical scrollbar, so the frame
-		// toggled between two heights.
+		// Any horizontal scrollbar comes on top.
 		const resize = () => {
 			const root = doc.documentElement;
-			const style = getComputedStyle(frame);
-			const border = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
 			const scrollbar =
 				root.scrollWidth > root.clientWidth
 					? frame.contentWindow!.innerHeight - root.clientHeight
 					: 0;
-			const height = `${Math.ceil(root.getBoundingClientRect().height + border) + scrollbar}px`;
+			const height = `${Math.ceil(root.getBoundingClientRect().height) + scrollbar}px`;
 			frame.style.height = height;
 			frame.style.setProperty('--body-height', height);
 		};
@@ -95,7 +90,7 @@ blockquote{margin:0 0 0 .5em;padding-left:.75em;border-left:2px solid #ccc}`;
 	sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
 	{srcdoc}
 	onload={fit}
-	class="block min-h-24 w-full shrink-0 rounded-lg border bg-white scheme-light lg:min-h-[clamp(6rem,var(--body-height,6rem),min(22rem,60dvh))] lg:shrink"
+	class="block min-h-24 w-full shrink-0 rounded-md bg-white scheme-light lg:min-h-[clamp(6rem,var(--body-height,6rem),min(22rem,60dvh))] lg:shrink"
 ></iframe>
 
 {#if viewing}

@@ -1,145 +1,128 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
+@import './theme.css';
+@import './theme.tailwind.css';
 @import 'shadcn-svelte/tailwind.css';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
 
-@custom-variant dark (&:is(.dark *));
-
-:root {
-	--background: #ffffff;
-	--foreground: oklch(0.21 0.006 265);
-	--card: #ffffff;
-	--card-foreground: oklch(0.21 0.006 265);
-	--popover: #ffffff;
-	--popover-foreground: oklch(0.21 0.006 265);
-	/* The blue accent of the design-system skill. --primary is a fill, --primary-strong the fill when hovered,
-	   and --primary-ink the accent as text, icon, or line on the page. */
-	--primary: #0376d9;
-	--primary-foreground: #ffffff;
-	--primary-strong: #004eb6;
-	--primary-ink: #0263b7;
-	--secondary: oklch(0.965 0.004 265);
-	--secondary-foreground: oklch(0.21 0.006 265);
-	--muted: oklch(0.965 0.004 265);
-	--muted-foreground: oklch(0.5 0.012 265);
-	--accent: oklch(0.945 0.006 265);
-	--accent-foreground: oklch(0.21 0.006 265);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.915 0.005 265);
-	--input: oklch(0.87 0.006 265);
-	--ring: var(--primary-ink);
-	/* Blue marks only selected or active items, primary actions, and focus. */
-	--selected: #deebfb;
-	--selected-foreground: #14508c;
-	--radius: 0.375rem;
-	/* Account identification colors; always shown next to the account label. Every pair is about 0.2
-	   or more apart in OKLab. Another hue would bring them closer, and so would a gray: neutral is
-	   black or white. */
-	--account-blue: #3186ff;
-	--account-red: #fc413d;
-	--account-green: #00af57;
-	--account-yellow: #fec700;
-	--account-purple: #b545e0;
-	--account-neutral: #121212;
+/* A transparent gray laid over the element's own background, which stays solid. */
+@utility layer-muted {
+	background-image: linear-gradient(var(--muted), var(--muted));
 }
 
-.dark {
-	--background: oklch(0.165 0.006 265);
-	--foreground: oklch(0.94 0.004 265);
-	--card: oklch(0.165 0.006 265);
-	--card-foreground: oklch(0.94 0.004 265);
-	--popover: oklch(0.215 0.007 265);
-	--popover-foreground: oklch(0.94 0.004 265);
-	--primary: #2191ff;
-	--primary-foreground: #0c0e11;
-	--primary-strong: #5cb8ff;
-	--primary-ink: #4da1fe;
-	--secondary: oklch(0.22 0.007 265);
-	--secondary-foreground: oklch(0.94 0.004 265);
-	--muted: oklch(0.22 0.007 265);
-	--muted-foreground: oklch(0.72 0.01 265);
-	--accent: oklch(0.27 0.007 265);
-	--accent-foreground: oklch(0.94 0.004 265);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 16%);
-	--ring: var(--primary-ink);
-	--selected: #172c46;
-	--selected-foreground: #a6ccf9;
-	/* The other account colors stay the same, so accounts look alike in both themes. */
-	--account-neutral: #ffffff;
-}
-
-@theme inline {
-	--font-sans: 'Inter Variable', sans-serif;
-	--font-mono: 'JetBrains Mono Variable', monospace;
-	--color-ring: var(--ring);
-	--color-selected: var(--selected);
-	--color-selected-foreground: var(--selected-foreground);
-	--color-input: var(--input);
-	--color-border: var(--border);
-	--color-destructive: var(--destructive);
-	--color-accent-foreground: var(--accent-foreground);
-	--color-accent: var(--accent);
-	--color-muted-foreground: var(--muted-foreground);
-	--color-muted: var(--muted);
-	--color-secondary-foreground: var(--secondary-foreground);
-	--color-secondary: var(--secondary);
-	--color-primary-foreground: var(--primary-foreground);
-	--color-primary: var(--primary);
-	--color-primary-strong: var(--primary-strong);
-	--color-primary-ink: var(--primary-ink);
-	--color-popover-foreground: var(--popover-foreground);
-	--color-popover: var(--popover);
-	--color-card-foreground: var(--card-foreground);
-	--color-card: var(--card);
-	--color-foreground: var(--foreground);
-	--color-background: var(--background);
-	--radius-sm: calc(var(--radius) * 0.6);
-	--radius-md: calc(var(--radius) * 0.8);
-	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) * 1.4);
-	--radius-2xl: calc(var(--radius) * 1.8);
-	--radius-3xl: calc(var(--radius) * 2.2);
-	--radius-4xl: calc(var(--radius) * 2.6);
+/* The edges of a scroll area: a line shows only while content is hidden behind it. The
+   `scrollEdges` attachment sets the attributes. `--edge-gap` is the `gap` between its children, if it has
+   one. The area takes no vertical padding, which would move the lines inwards. */
+@utility scroll-edges {
+	&::before,
+	&::after {
+		content: '';
+		position: sticky;
+		z-index: 10;
+		display: block;
+		flex-shrink: 0;
+		height: 2px;
+		background: var(--border);
+		visibility: hidden;
+		pointer-events: none;
+	}
+	&::before {
+		top: 0;
+		margin-bottom: calc(-2px - var(--edge-gap, 0px));
+	}
+	&::after {
+		bottom: 0;
+		margin-top: calc(-2px - var(--edge-gap, 0px));
+	}
+	&[data-above]::before,
+	&[data-below]::after {
+		visibility: visible;
+	}
 }
 
 @layer base {
-	* {
-		@apply border-border outline-ring/50;
+	/* An input inside a larger field shows its focus on the field. */
+	[data-inner-input]:focus-visible {
+		outline: none !important;
 	}
-	body {
-		@apply bg-background text-foreground;
+	:has(> [data-inner-input]:focus-visible) {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
 	}
-	html {
-		@apply font-sans;
+	/* Recipients are reached with the arrow keys, so they show focus despite their tabindex. */
+	[data-recipient]:focus-visible {
+		outline: 2px solid var(--ring) !important;
 	}
 	/* The folder search has its own Clear search button, which also resets the results. */
 	input[type='search']::-webkit-search-cancel-button {
 		appearance: none;
 	}
-}
+	/* The browser's autofill color can only be covered. The first shadow is drawn on top. */
+	input:autofill {
+		box-shadow:
+			inset 0 0 0 100px var(--input),
+			inset 0 0 0 100px var(--card) !important;
+		-webkit-text-fill-color: var(--foreground);
+	}
+	input[type='radio'] {
+		appearance: none;
+		flex-shrink: 0;
+		width: 1rem;
+		height: 1rem;
+		border: 1.5px solid var(--muted-foreground);
+		border-radius: 50%;
+	}
+	input[type='radio']:checked {
+		border-color: var(--primary);
+		background: radial-gradient(var(--primary-foreground) 3px, var(--primary) 3.5px);
+	}
 
-/* Flat, motionless surfaces. Base-layer !important outranks component utilities. */
-@layer base {
-	*,
-	::before,
-	::after {
-		box-shadow: none !important;
-		transition: none !important;
+	/* The opened list of a native select looks like the other menus. Touch devices keep theirs. */
+	select {
+		appearance: none;
 	}
-	/* Loading spinners keep turning even with reduced motion: stopped, they look broken. */
-	*:not(.animate-spin) {
-		animation: none !important;
+	/* The browser's own list would otherwise take the field's transparent fill. */
+	option,
+	optgroup {
+		background: Canvas;
+		color: CanvasText;
 	}
-	/* An input inside a larger field (`data-inner-input`) shows its focus on the field. */
-	:focus-visible:not([data-inner-input]),
-	:has(> [data-inner-input]:focus-visible) {
-		outline: 2px solid var(--primary-ink) !important;
-		outline-offset: 2px;
-	}
-	.tabular {
-		font-variant-numeric: tabular-nums;
+	@media (pointer: fine) {
+		@supports (appearance: base-select) {
+			select,
+			::picker(select) {
+				appearance: base-select;
+			}
+			select {
+				align-items: center;
+			}
+			select::picker-icon {
+				display: none;
+			}
+			::picker(select) {
+				margin-block: 0.25rem;
+				padding: 0.25rem;
+				border: 1px solid var(--border);
+				border-radius: var(--radius-card);
+				background: var(--popover);
+				color: var(--popover-foreground);
+			}
+			option {
+				min-height: 2rem;
+				padding: 0.25rem 0.5rem;
+				background: none;
+				color: inherit;
+				border-radius: var(--radius);
+			}
+			option:hover,
+			option:focus-visible {
+				outline: none !important;
+				background: var(--accent);
+			}
+			option::checkmark {
+				order: 1;
+				margin-left: auto;
+			}
+		}
 	}
 }

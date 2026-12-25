@@ -32,6 +32,7 @@
 	import { Spinner } from '#lib/components/ui/spinner/index.js';
 	import { isWithin, movedPath, renamedPath } from '#lib/folder-tree.js';
 	import { postAction } from '#lib/form-action.js';
+	import { scrollEdges } from '#lib/scroll-edges.js';
 	import {
 		narrowedScope,
 		scopeIds,
@@ -632,32 +633,37 @@
 {#snippet unavailable(error: string)}
 	<div class="flex flex-col items-start gap-3 p-6">
 		<p class="text-sm wrap-anywhere">{error}</p>
-		<Button href={closeHref} variant="outline" size="sm">Back to the list</Button>
+		<Button href={closeHref} variant="secondary">Back to the list</Button>
 	</div>
 {/snippet}
 
-<div class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[16rem_minmax(20rem,26rem)_minmax(0,1fr)]">
-	<aside class="relative hidden min-h-0 overflow-y-auto border-r lg:block">
+<div
+	class="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[14rem_minmax(20rem,26rem)_minmax(0,1fr)] lg:gap-4 lg:px-4 lg:pb-4"
+>
+	<aside
+		class="scroll-edges relative hidden min-h-0 overflow-y-auto after:hidden lg:block"
+		{@attach scrollEdges}
+	>
 		{@render sidebar()}
 	</aside>
 
 	<section
 		aria-label="Message list"
-		class={['min-h-0 flex-col border-r', shownRef ? 'hidden lg:flex' : 'flex']}
+		class={['min-h-0 min-w-0 flex-col max-lg:px-4', shownRef ? 'hidden lg:flex' : 'flex']}
 	>
-		<div class="flex flex-col gap-2 border-b p-2">
-			<div class="flex items-center gap-2">
+		<div class="flex flex-col gap-2 pb-2">
+			<div class="flex h-10 items-center gap-2">
 				<TooltipButton
 					tooltip="Mailboxes"
 					variant="ghost"
-					size="sm"
-					class="lg:hidden"
+					size="icon-sm"
+					class="-ml-2 lg:hidden"
 					aria-label="Mailboxes"
 					onclick={() => (sidebarOpen = true)}
 				>
 					<Menu />
 				</TooltipButton>
-				<h1 class="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h1>
+				<h1 class="min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
 				{#if navigating.to}
 					<Spinner aria-label="Loading" />
 				{/if}
@@ -672,8 +678,22 @@
 					{#if refreshing}<Spinner aria-label="Refreshing" />{:else}<RefreshCw />{/if}
 				</TooltipButton>
 			</div>
-			<form method="GET" action={basePath} class="flex gap-1" role="search">
+			<form
+				method="GET"
+				action={basePath}
+				class="flex h-10 items-center rounded-full bg-input px-1 pointer-coarse:h-11 pointer-coarse:px-0"
+				role="search"
+			>
 				{#if data.filter !== 'all'}<input type="hidden" name="filter" value={data.filter} />{/if}
+				<TooltipButton
+					tooltip="Search"
+					type="submit"
+					variant="ghost"
+					size="icon-sm"
+					aria-label="Search"
+				>
+					<Search />
+				</TooltipButton>
 				<Input
 					bind:ref={searchInput}
 					type="search"
@@ -681,29 +701,22 @@
 					value={data.query}
 					placeholder="Search this folder"
 					aria-label="Search this folder"
+					data-inner-input
+					class="flex-1 bg-transparent px-1"
 				/>
-				<TooltipButton
-					tooltip="Search"
-					type="submit"
-					variant="outline"
-					size="icon"
-					aria-label="Search"
-				>
-					<Search />
-				</TooltipButton>
 				{#if data.query}
 					<TooltipButton
 						tooltip="Clear search"
 						href={urlWith({ q: null, m: null })}
 						variant="ghost"
-						size="icon"
+						size="icon-sm"
 						aria-label="Clear search"
 					>
 						<X />
 					</TooltipButton>
 				{/if}
 			</form>
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="@container flex min-h-8 items-center gap-3 pl-3">
 				<Checkbox
 					checked={allSelected}
 					indeterminate={selected.size > 0 && !allSelected}
@@ -713,11 +726,16 @@
 					disabled={!messages.length}
 				/>
 				{#if selected.size}
-					<span class="text-xs text-muted-foreground">{selected.size} selected</span>
-					<div class="flex flex-wrap gap-0.5">
+					<span class="text-xs whitespace-nowrap tabular-nums">
+						{selected.size}&nbsp;<span class="@max-sm:sr-only">selected</span>
+					</span>
+					<!-- On phones the buttons share the row, so none wraps. -->
+					<div
+						class="flex min-w-0 gap-0.5 max-sm:flex-1 max-sm:*:w-auto max-sm:*:shrink max-sm:*:grow"
+					>
 						<TooltipButton
 							variant="ghost"
-							size="sm"
+							size="icon-sm"
 							tooltip="Mark read"
 							onclick={() => act('flag', selectedRefs, { seen: 'true' })}
 						>
@@ -725,7 +743,7 @@
 						</TooltipButton>
 						<TooltipButton
 							variant="ghost"
-							size="sm"
+							size="icon-sm"
 							tooltip="Mark unread"
 							onclick={() => act('flag', selectedRefs, { seen: 'false' })}
 						>
@@ -733,7 +751,7 @@
 						</TooltipButton>
 						<TooltipButton
 							variant="ghost"
-							size="sm"
+							size="icon-sm"
 							tooltip={allStarred ? 'Unstar' : 'Star'}
 							aria-pressed={allStarred}
 							onclick={() => act('flag', selectedRefs, { flagged: String(!allStarred) })}
@@ -745,7 +763,7 @@
 						{#if role !== 'archive'}
 							<TooltipButton
 								variant="ghost"
-								size="sm"
+								size="icon-sm"
 								tooltip="Archive"
 								onclick={() => act('move', selectedRefs, { target: 'archive' })}
 							>
@@ -759,7 +777,7 @@
 						{#if role === 'spam'}
 							<TooltipButton
 								variant="ghost"
-								size="sm"
+								size="icon-sm"
 								tooltip="Not spam"
 								onclick={() => act('move', selectedRefs, { target: 'inbox' })}
 							>
@@ -768,7 +786,7 @@
 						{:else}
 							<TooltipButton
 								variant="ghost"
-								size="sm"
+								size="icon-sm"
 								tooltip="Report spam"
 								onclick={() => act('move', selectedRefs, { target: 'spam' })}
 							>
@@ -776,18 +794,19 @@
 							</TooltipButton>
 						{/if}
 						{#if role === 'trash' || role === 'spam'}
-							<Button
+							<TooltipButton
 								variant="ghost"
-								size="sm"
-								class="text-destructive"
+								size="icon-sm"
+								class="hover:text-destructive"
+								tooltip="Delete forever"
 								onclick={() => (confirmDelete = selectedRefs)}
 							>
-								<Trash2 />Delete forever
-							</Button>
+								<Trash2 /><span class="sr-only">Delete forever</span>
+							</TooltipButton>
 						{:else}
 							<TooltipButton
 								variant="ghost"
-								size="sm"
+								size="icon-sm"
 								tooltip="Move to trash"
 								onclick={() => act('move', selectedRefs, { target: 'trash' })}
 							>
@@ -796,16 +815,16 @@
 						{/if}
 					</div>
 				{:else}
-					<nav aria-label="Filter" class="flex gap-1 text-xs">
+					<nav aria-label="Filter" class="flex gap-1">
 						{#each LIST_FILTERS as filter (filter)}
 							<a
 								href={urlWith({ filter: filter === 'all' ? null : filter, m: null })}
 								aria-current={activeFilter === filter ? 'page' : undefined}
 								class={[
-									'rounded-md px-2 py-1 capitalize',
+									'flex h-8 items-center rounded-full px-3 text-sm font-medium capitalize pointer-coarse:h-11 pointer-coarse:px-4',
 									activeFilter === filter
-										? 'bg-selected font-medium text-selected-foreground'
-										: 'text-muted-foreground hover:text-foreground'
+										? 'bg-primary-soft text-primary-soft-foreground'
+										: 'text-muted-foreground hover:bg-muted'
 								]}
 							>
 								{filter}
@@ -817,31 +836,36 @@
 		</div>
 
 		<!-- `isolate` keeps the pinned date headers below the scrollbar, which iOS draws over the list. -->
-		<div class="relative isolate min-h-0 flex-1 overflow-y-auto">
+		<div
+			class="relative isolate min-h-0 flex-1 overflow-y-auto max-lg:-mx-4 max-lg:px-4 max-lg:pb-4"
+		>
 			{#each (list?.errors ?? []).filter( (f) => shownAccount(f.accountId) ) as failure (failure.accountId)}
-				<p class="border-b bg-muted px-3 py-2 text-sm wrap-anywhere" role="status">
+				<p
+					class="mb-2 rounded-md bg-destructive-tag px-3 py-2 text-sm wrap-anywhere text-destructive-tag-foreground"
+					role="status"
+				>
 					{failure.message}
 				</p>
 			{/each}
 			{#each listView.waiting.filter(shownAccount) as accountId (accountId)}
-				<p class="border-b bg-muted px-3 py-2 text-sm wrap-anywhere" role="status">
+				<p class="mb-2 rounded-md bg-muted px-3 py-2 text-sm wrap-anywhere" role="status">
 					Waiting for {accountsById.get(accountId)?.email ?? 'an account'}…
 				</p>
 			{/each}
 			{#if !data.accounts.length}
-				<div class="flex flex-col items-start gap-3 p-6">
-					<p class="font-medium">No mail accounts yet</p>
+				<div class="flex flex-col items-start gap-3 rounded-lg border border-dashed p-6">
+					<p class="text-sm font-medium">No mail accounts yet</p>
 					<p class="text-sm text-muted-foreground">
 						Connect Gmail, Purelymail, Microsoft 365, or Exchange accounts to read them here.
 					</p>
 					<Button href={resolve('/(app)/settings/accounts/new')}>Add account</Button>
 				</div>
 			{:else if listData.failed}
-				<p class="p-6 text-sm">The messages could not be loaded.</p>
+				<p class="rounded-lg border border-dashed p-6 text-sm">The messages could not be loaded.</p>
 			{:else if !list || (!messages.length && (narrowedTo || listView.waiting.some(shownAccount)))}
 				<div class="flex p-6"><Spinner aria-label="Loading messages" class="m-auto" /></div>
 			{:else if !messages.length}
-				<p class="p-6 text-sm text-muted-foreground">
+				<p class="rounded-lg border border-dashed p-6 text-sm wrap-anywhere text-muted-foreground">
 					{data.query
 						? `No messages match “${data.query}”.`
 						: data.filter !== 'all'
@@ -862,8 +886,8 @@
 					ondragend={() => (dragging = null)}
 				/>
 				{#if cursor && !narrowedTo}
-					<div class="p-3">
-						<Button variant="outline" class="w-full" onclick={loadMore} disabled={loadingMore}>
+					<div class="pt-3">
+						<Button variant="soft" class="w-full" onclick={loadMore} disabled={loadingMore}>
 							{#if loadingMore}<Spinner aria-label="Loading more messages" />{/if}
 							Load more
 						</Button>
@@ -875,7 +899,10 @@
 
 	<section
 		aria-label="Reading pane"
-		class={['min-h-0 flex-col', shownRef ? 'flex' : 'hidden lg:flex']}
+		class={[
+			'min-h-0 min-w-0 flex-col lg:rounded-lg',
+			shownRef ? 'flex bg-card' : 'hidden border border-dashed lg:flex'
+		]}
 	>
 		{#if shownRef && opened}
 			<!-- The listed summary stands in until the body arrives. -->
@@ -905,8 +932,8 @@
 </div>
 
 <Sheet.Root bind:open={sidebarOpen}>
-	<Sheet.Content side="left" class="w-72 overflow-y-auto p-0">
-		<Sheet.Header class="border-b">
+	<Sheet.Content side="left" class="w-72 overflow-y-auto">
+		<Sheet.Header>
 			<Sheet.Title>Mailboxes</Sheet.Title>
 		</Sheet.Header>
 		{@render sidebar(() => (sidebarOpen = false))}
@@ -929,7 +956,7 @@
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 			<AlertDialog.Action
-				class="bg-destructive text-white hover:bg-destructive/90"
+				variant="destructive-confirm"
 				onclick={() => {
 					const refs = confirmDelete ?? [];
 					confirmDelete = null;
@@ -955,11 +982,13 @@
 		<Dialog.Header>
 			<Dialog.Title>Keyboard shortcuts</Dialog.Title>
 		</Dialog.Header>
-		<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-			{#each shortcuts as [key, label] (key)}
-				<dt><Kbd>{key}</Kbd></dt>
-				<dd>{label}</dd>
-			{/each}
-		</dl>
+		<div class="scroll-edges relative min-h-0 overflow-y-auto" {@attach scrollEdges}>
+			<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+				{#each shortcuts as [key, label] (key)}
+					<dt><Kbd>{key}</Kbd></dt>
+					<dd>{label}</dd>
+				{/each}
+			</dl>
+		</div>
 	</Dialog.Content>
 </Dialog.Root>

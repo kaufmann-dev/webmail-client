@@ -181,14 +181,14 @@
 	{const domain = $derived(person.address.slice(person.address.lastIndexOf('@') + 1))}
 	<span
 		class={[
-			'flex max-w-full min-w-0 items-center rounded-xl border bg-background',
-			!valid && 'border-destructive'
+			'flex max-w-full min-w-0 items-center rounded-full border bg-background',
+			valid ? 'border-transparent' : 'border-destructive'
 		]}
 	>
 		<TooltipButton
 			variant="ghost"
-			size="xs"
-			class="h-5.5 min-w-0 shrink gap-1 rounded-xl pr-1 pl-2 text-sm font-normal"
+			size="inline"
+			class="h-6.5 min-w-0 shrink gap-1 pr-1 pl-2.5 text-foreground pointer-coarse:h-9"
 			tooltip={valid ? person.address : 'Not a valid email address'}
 			tabindex={-1}
 			data-recipient
@@ -207,7 +207,7 @@
 		<TooltipButton
 			variant="ghost"
 			size="icon-xs"
-			class="size-5.5 rounded-xl"
+			class="size-6.5 pointer-coarse:size-9"
 			tooltip="Remove"
 			tabindex={-1}
 			onclick={() => remove(person)}
@@ -222,7 +222,7 @@
 	bind:this={field}
 	role="group"
 	aria-label={label}
-	class="relative flex min-h-8 w-full min-w-0 cursor-text flex-wrap items-center gap-1 rounded-2xl border border-transparent bg-accent px-1 py-0.5 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/30"
+	class="relative flex min-h-10 w-full min-w-0 cursor-text flex-wrap items-center gap-1 rounded-md border border-transparent bg-input px-1.5 py-1 pointer-coarse:min-h-11"
 	{onpointerdown}
 >
 	{#each people.slice(0, position) as person (person)}
@@ -240,7 +240,7 @@
 		aria-describedby="{id}-hint"
 		data-inner-input
 		class={[
-			'h-6 flex-1 bg-transparent px-1.5 text-base outline-none placeholder:text-muted-foreground md:text-sm',
+			'h-7 flex-1 bg-transparent px-1.5 text-sm outline-none placeholder:text-muted-foreground pointer-coarse:h-9 pointer-coarse:text-base',
 			// Empty, it fits beside the chips instead of taking a row of its own.
 			text || !people.length ? 'min-w-40' : 'min-w-4'
 		]}

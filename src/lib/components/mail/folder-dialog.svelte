@@ -75,7 +75,7 @@
 
 <Dialog.Root open={naming !== null} onOpenChange={closed}>
 	<Dialog.Content>
-		<form class="flex flex-col gap-4" onsubmit={submit}>
+		<form class="flex flex-col gap-6 max-sm:flex-1" onsubmit={submit}>
 			<Dialog.Header>
 				<Dialog.Title>{title}</Dialog.Title>
 			</Dialog.Header>
@@ -91,7 +91,7 @@
 				/>
 			</div>
 			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={onclose}>Cancel</Button>
+				<Button type="button" variant="secondary" onclick={onclose}>Cancel</Button>
 				<Button type="submit" disabled={!name.trim()}>
 					{naming?.kind === 'rename' ? 'Rename' : 'Create'}
 				</Button>
@@ -102,7 +102,7 @@
 
 <Dialog.Root open={moving !== null} onOpenChange={closed}>
 	<Dialog.Content>
-		<form class="flex flex-col gap-4" onsubmit={submitMove}>
+		<form class="flex flex-col gap-6 max-sm:flex-1" onsubmit={submitMove}>
 			<Dialog.Header>
 				<Dialog.Title>Move “{moving?.folder.name}”</Dialog.Title>
 			</Dialog.Header>
@@ -120,7 +120,7 @@
 				</NativeSelect>
 			</div>
 			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={onclose}>Cancel</Button>
+				<Button type="button" variant="secondary" onclick={onclose}>Cancel</Button>
 				<Button type="submit" disabled={destination === currentParent}>Move</Button>
 			</Dialog.Footer>
 		</form>
@@ -140,7 +140,7 @@
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 			<AlertDialog.Action
-				class="bg-destructive text-white hover:bg-destructive/90"
+				variant="destructive-confirm"
 				onclick={() => request && onsubmit(request, '')}
 			>
 				Delete

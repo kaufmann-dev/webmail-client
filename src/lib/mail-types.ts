@@ -12,8 +12,17 @@ export const PROVIDER_LABELS: Record<Provider, string> = {
 	exchange: 'Exchange'
 };
 
-/** In the order new accounts get them. Only as many as stay clearly distinct (see `layout.css`). */
-export const ACCOUNT_COLORS = ['blue', 'red', 'green', 'yellow', 'purple', 'neutral'] as const;
+/** The accents of `theme.css`, in the order new accounts get them: neighbors differ most. */
+export const ACCOUNT_COLORS = [
+	'blue',
+	'orange',
+	'green',
+	'pink',
+	'yellow',
+	'purple',
+	'teal',
+	'neutral'
+] as const;
 export type AccountColor = (typeof ACCOUNT_COLORS)[number];
 
 /** MCP access levels, each including the ones before it. */

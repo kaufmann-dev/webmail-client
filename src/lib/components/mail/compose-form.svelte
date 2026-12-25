@@ -31,6 +31,7 @@
 		MeetingTimes
 	} from '#lib/mail-types.js';
 	import { followSend, leavingDrafts, takeUnsent } from '#lib/outbox.js';
+	import { scrollEdges } from '#lib/scroll-edges.js';
 
 	let { initial: props, accounts }: { initial: ComposeState; accounts: AccountSummary[] } =
 		$props();
@@ -321,344 +322,352 @@
 <svelte:window {onkeydown} />
 
 <div
-	class="relative mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-y-auto px-4 py-6"
+	class="scroll-edges relative min-h-0 flex-1 overflow-y-auto after:hidden sm:px-4"
+	{@attach scrollEdges}
 >
-	<div class="mb-4 flex items-center gap-2">
-		<TooltipButton variant="ghost" size="sm" tooltip="Back" shortcut="Esc" onclick={close}>
-			<ArrowLeft />
-			<span class="sr-only">Back</span>
-		</TooltipButton>
-		<h1 class="text-xl font-semibold">{heading}</h1>
-		{#if canMeet && accounts.length}
-			<span class="flex-1"></span>
-			<Button
-				variant="outline"
-				size="sm"
-				aria-pressed={meeting}
-				class={meeting ? 'bg-selected text-selected-foreground hover:bg-selected' : ''}
-				onclick={() => {
-					meeting = !meeting;
-					dirty = true;
-				}}
+	<div class="mx-auto max-w-160 bg-card p-4 max-sm:min-h-full sm:my-6 sm:rounded-xl sm:p-6">
+		<div class="mb-6 flex items-center gap-2">
+			<TooltipButton
+				variant="ghost"
+				size="icon-sm"
+				class="-ml-2"
+				tooltip="Back"
+				shortcut="Esc"
+				onclick={close}
 			>
-				<CalendarPlus />
-				Meeting
-			</Button>
-		{/if}
-	</div>
-
-	{#if !accounts.length}
-		<p class="text-sm">
-			Add a mail account before writing messages.
-			<a class="underline" href={resolve('/(app)/settings/accounts/new')}>Add account</a>
-		</p>
-	{:else}
-		<form
-			bind:this={form}
-			method="POST"
-			action="?/send"
-			enctype="multipart/form-data"
-			{@attach fromAction(enhance, () => submit)}
-			oninput={() => (dirty = true)}
-			class="flex flex-col gap-4"
-		>
-			<input type="hidden" name="inReplyTo" value={initial.inReplyTo} />
-			<input type="hidden" name="references" value={initial.references} />
-			<input type="hidden" name="answersRef" value={initial.answersRef} />
-			<input type="hidden" name="replacesDraftRef" value={draftRef} />
-			<input type="hidden" name="carriedRef" value={carriedRef} />
-			{#each carried as attachment (attachment.partId)}
-				<input type="hidden" name="carriedPart" value={attachment.partId} />
-			{/each}
-			<button
-				bind:this={discardButton}
-				type="submit"
-				formaction="?/discard"
-				class="hidden"
-				tabindex="-1"
-				aria-hidden="true"
-			></button>
-
-			<div class="grid gap-1.5">
-				<Label for="from">From</Label>
-				<Select.Root
-					type="single"
-					name="accountId"
-					bind:value={accountId}
-					onValueChange={changeSender}
-				>
-					<Select.Trigger
-						id="from"
-						class="w-full min-w-0 text-left"
-						aria-label={account && `From: ${account.displayName}, ${account.email}`}
-					>
-						{#if account}
-							<span class="flex min-w-0 items-center gap-2">
-								<AccountSwatch color={account.color} />
-								<span class="max-w-1/2 shrink-0 truncate sm:min-w-32">{account.displayName}</span>
-								<span class="truncate text-muted-foreground">{account.email}</span>
-							</span>
-						{/if}
-					</Select.Trigger>
-					<Select.Content class="w-(--bits-select-anchor-width)">
-						<!-- The names and addresses line up with those in the closed field. -->
-						{#each accounts as option (option.id)}
-							<Select.Item
-								value={option.id}
-								label="{option.displayName} {option.email}"
-								class="pl-3 [&>span:last-child]:min-w-0 [&>span:last-child]:shrink"
-							>
-								<span class="flex min-w-0 items-center gap-2">
-									<AccountSwatch color={option.color} />
-									<!-- On phones the address has its own line, so it is never cut off. -->
-									<span class="flex min-w-0 flex-col sm:flex-row sm:gap-2">
-										<span class="truncate sm:min-w-32">{option.displayName}</span>
-										<span class="truncate text-muted-foreground">{option.email}</span>
-									</span>
-								</span>
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</div>
-
-			<div class="grid gap-1.5">
-				<div class="flex items-center justify-between">
-					<Label for="to">{meeting ? 'Required' : 'To'}</Label>
-					{#if !showCopies && !meeting}
-						<Button variant="link" size="sm" class="h-auto p-0" onclick={() => (showCopies = true)}>
-							Cc / Bcc
-						</Button>
-					{/if}
-				</div>
-				<RecipientField
-					id="to"
-					name="to"
-					label={meeting ? 'Required' : 'To'}
-					bind:value={to}
-					{ownDomain}
-					onchange={() => (dirty = true)}
-				/>
-			</div>
-			{#if meeting}
-				<div class="grid gap-1.5">
-					<Label for="cc">Optional</Label>
-					<RecipientField
-						id="cc"
-						name="cc"
-						label="Optional"
-						bind:value={cc}
-						{ownDomain}
-						onchange={() => (dirty = true)}
-					/>
-				</div>
-			{:else if showCopies}
-				<div class="grid gap-1.5">
-					<Label for="cc">Cc</Label>
-					<RecipientField
-						id="cc"
-						name="cc"
-						label="Cc"
-						bind:value={cc}
-						{ownDomain}
-						onchange={() => (dirty = true)}
-					/>
-				</div>
-				<div class="grid gap-1.5">
-					<Label for="bcc">Bcc</Label>
-					<RecipientField
-						id="bcc"
-						name="bcc"
-						label="Bcc"
-						bind:value={bcc}
-						{ownDomain}
-						onchange={() => (dirty = true)}
-					/>
-				</div>
-			{:else}
-				<input type="hidden" name="cc" value={cc} />
-				<input type="hidden" name="bcc" value={bcc} />
-			{/if}
-
-			<div class="grid gap-1.5">
-				<Label for="subject">{meeting ? 'Title' : 'Subject'}</Label>
-				<Input id="subject" name="subject" value={initial.subject} />
-			</div>
-
-			{#if meeting}
-				<input type="hidden" name="meetingStart" value={meetingStart ?? ''} />
-				<input type="hidden" name="meetingEnd" value={meetingEnd ?? ''} />
-				<div class="grid gap-4 sm:grid-cols-3">
-					<div class="grid gap-1.5">
-						<Label for="meeting-date">Date</Label>
-						<Input
-							id="meeting-date"
-							type="date"
-							bind:value={meetingDate}
-							onchange={() => (times = null)}
-						/>
-					</div>
-					<div class="grid gap-1.5">
-						<Label for="meeting-start">Start</Label>
-						<Input id="meeting-start" type="time" step="300" bind:value={startTime} />
-					</div>
-					<div class="grid gap-1.5">
-						<Label for="meeting-end">End</Label>
-						<Input id="meeting-end" type="time" step="300" bind:value={endTime} />
-					</div>
-				</div>
-				<div class="grid gap-1.5">
-					<Label for="meeting-location">Location</Label>
-					<Input
-						id="meeting-location"
-						name="meetingLocation"
-						value={initial.meeting?.location ?? ''}
-					/>
-				</div>
-				{#if account?.provider === 'exchange'}
-					<div class="flex flex-col gap-3">
-						<div>
-							<Button variant="outline" size="sm" disabled={finding} onclick={findTimes}>
-								{#if finding}<Spinner aria-label="Loading" />{/if}
-								Find a time
-							</Button>
-						</div>
-						{#if findError}
-							<p class="text-sm text-destructive">{findError}</p>
-						{/if}
-						{#if times}
-							<div class="flex flex-col gap-2 text-sm">
-								<ul class="flex flex-col gap-1">
-									{#each times.attendees as attendee (attendee.address)}
-										<li class="wrap-anywhere">
-											<span class="font-medium">
-												{attendee.address.toLowerCase() === account.email.toLowerCase()
-													? 'You'
-													: attendee.address}:
-											</span>
-											<span class="text-muted-foreground">
-												{#if attendee.busy === null}
-													no information
-												{:else if !attendee.busy.length}
-													free all day
-												{:else}
-													busy {attendee.busy
-														.map((b) => span(b) + (b.tentative ? ' (tentative)' : ''))
-														.join(', ')}
-												{/if}
-											</span>
-										</li>
-									{/each}
-								</ul>
-								{#if times.free.length}
-									<p class="text-muted-foreground">Free for everyone (click to choose):</p>
-									<div class="flex flex-wrap gap-2">
-										{#each times.free as range (range.start)}
-											{const chosen = $derived(
-												meetingStart !== null &&
-													Date.parse(meetingStart) === Date.parse(range.start)
-											)}
-											<Button
-												variant="outline"
-												size="sm"
-												aria-pressed={chosen}
-												class={chosen
-													? 'bg-selected text-selected-foreground hover:bg-selected'
-													: ''}
-												onclick={() => pick(range)}
-											>
-												{span(range)}
-											</Button>
-										{/each}
-									</div>
-								{:else}
-									<p class="text-muted-foreground">
-										No time between 08:00 and 18:00 suits everyone on this day.
-									</p>
-								{/if}
-							</div>
-						{/if}
-					</div>
-				{/if}
-			{/if}
-
-			<div class="grid gap-1.5">
-				<Label onclick={() => editor?.focus()}>Message</Label>
-				<HtmlEditor
-					bind:this={editor}
-					name="body"
-					value={initial.body}
-					label="Message"
-					font={account?.font ?? null}
-					autofocus={initial.mode !== 'new'}
-					onchange={() => (dirty = true)}
-					onescape={() => !confirmDiscard && !pending && close()}
-				/>
-			</div>
-
-			<div class={['flex flex-col gap-2', meeting && 'hidden']}>
-				{#if carried.length || files.length}
-					<ul class="flex flex-wrap gap-2" aria-label="Attachments">
-						{#each carried as attachment (attachment.partId)}
-							<AttachmentChip
-								source={{ ref: carriedRef, attachment }}
-								onremove={() => {
-									carried = carried.filter((a) => a !== attachment);
-									dirty = true;
-								}}
-							/>
-						{/each}
-						{#each files as file, index (index)}
-							<AttachmentChip
-								source={{ file }}
-								onremove={() => (files = files.filter((_, i) => i !== index))}
-							/>
-						{/each}
-					</ul>
-				{/if}
-				<input
-					bind:this={fileInput}
-					type="file"
-					multiple
-					class="sr-only"
-					tabindex="-1"
-					onchange={addFiles}
-				/>
-				<div>
-					<Button variant="outline" size="sm" onclick={() => fileInput?.click()}>
-						<Paperclip />
-						Attach files
-					</Button>
-				</div>
-			</div>
-
-			{#if error}
-				<Alert.Root variant="destructive">
-					<Alert.Title class="wrap-anywhere">{error}</Alert.Title>
-				</Alert.Root>
-			{/if}
-
-			<div class="flex flex-wrap items-center gap-2 border-t pt-4">
-				<Button type="submit" disabled={pending !== null}>
-					<Send />
-					{meeting ? 'Send invitation' : 'Send'}
-				</Button>
-				<Button type="submit" variant="outline" formaction="?/save" disabled={pending !== null}>
-					{#if pending === 'save'}<Spinner aria-label="Saving" />{/if}
-					Save draft
-				</Button>
+				<ArrowLeft />
+				<span class="sr-only">Back</span>
+			</TooltipButton>
+			<h1 class="text-xl font-semibold">{heading}</h1>
+			{#if canMeet && accounts.length}
 				<span class="flex-1"></span>
 				<Button
-					variant="ghost"
-					class="text-destructive"
-					disabled={pending !== null}
-					onclick={() => (draftRef ? (confirmDiscard = true) : leave())}
+					variant="secondary"
+					size="sm"
+					aria-pressed={meeting}
+					onclick={() => {
+						meeting = !meeting;
+						dirty = true;
+					}}
 				>
-					Discard
+					<CalendarPlus />
+					Meeting
 				</Button>
-			</div>
-		</form>
-	{/if}
+			{/if}
+		</div>
+
+		{#if !accounts.length}
+			<p class="text-sm">
+				Add a mail account before writing messages.
+				<a class="text-primary-ink hover:underline" href={resolve('/(app)/settings/accounts/new')}>
+					Add account
+				</a>
+			</p>
+		{:else}
+			<form
+				bind:this={form}
+				method="POST"
+				action="?/send"
+				enctype="multipart/form-data"
+				{@attach fromAction(enhance, () => submit)}
+				oninput={() => (dirty = true)}
+				class="flex flex-col gap-4"
+			>
+				<input type="hidden" name="inReplyTo" value={initial.inReplyTo} />
+				<input type="hidden" name="references" value={initial.references} />
+				<input type="hidden" name="answersRef" value={initial.answersRef} />
+				<input type="hidden" name="replacesDraftRef" value={draftRef} />
+				<input type="hidden" name="carriedRef" value={carriedRef} />
+				{#each carried as attachment (attachment.partId)}
+					<input type="hidden" name="carriedPart" value={attachment.partId} />
+				{/each}
+				<button
+					bind:this={discardButton}
+					type="submit"
+					formaction="?/discard"
+					class="hidden"
+					tabindex="-1"
+					aria-hidden="true"
+				></button>
+
+				<div class="grid gap-2">
+					<Label for="from">From</Label>
+					<Select.Root
+						type="single"
+						name="accountId"
+						bind:value={accountId}
+						onValueChange={changeSender}
+					>
+						<Select.Trigger
+							id="from"
+							class="w-full min-w-0 text-left"
+							aria-label={account && `From: ${account.displayName}, ${account.email}`}
+						>
+							{#if account}
+								<span class="flex min-w-0 items-center gap-2">
+									<AccountSwatch color={account.color} />
+									<span class="max-w-1/2 shrink-0 truncate sm:min-w-32">{account.displayName}</span>
+									<span class="truncate text-muted-foreground">{account.email}</span>
+								</span>
+							{/if}
+						</Select.Trigger>
+						<Select.Content class="w-(--bits-select-anchor-width)">
+							<!-- The names and addresses line up with those in the closed field. -->
+							{#each accounts as option (option.id)}
+								<Select.Item
+									value={option.id}
+									label="{option.displayName} {option.email}"
+									class="[&>span:last-child]:min-w-0 [&>span:last-child]:shrink"
+								>
+									<span class="flex min-w-0 items-center gap-2">
+										<AccountSwatch color={option.color} />
+										<!-- On phones the address has its own line, so it is never cut off. -->
+										<span class="flex min-w-0 flex-col sm:flex-row sm:gap-2">
+											<span class="truncate sm:min-w-32">{option.displayName}</span>
+											<span class="truncate text-muted-foreground">{option.email}</span>
+										</span>
+									</span>
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
+
+				<div class="grid gap-2">
+					<div class="flex items-center justify-between">
+						<Label for="to">{meeting ? 'Required' : 'To'}</Label>
+						{#if !showCopies && !meeting}
+							<Button variant="link" size="inline" onclick={() => (showCopies = true)}>
+								Cc / Bcc
+							</Button>
+						{/if}
+					</div>
+					<RecipientField
+						id="to"
+						name="to"
+						label={meeting ? 'Required' : 'To'}
+						bind:value={to}
+						{ownDomain}
+						onchange={() => (dirty = true)}
+					/>
+				</div>
+				{#if meeting}
+					<div class="grid gap-2">
+						<Label for="cc">Optional</Label>
+						<RecipientField
+							id="cc"
+							name="cc"
+							label="Optional"
+							bind:value={cc}
+							{ownDomain}
+							onchange={() => (dirty = true)}
+						/>
+					</div>
+				{:else if showCopies}
+					<div class="grid gap-2">
+						<Label for="cc">Cc</Label>
+						<RecipientField
+							id="cc"
+							name="cc"
+							label="Cc"
+							bind:value={cc}
+							{ownDomain}
+							onchange={() => (dirty = true)}
+						/>
+					</div>
+					<div class="grid gap-2">
+						<Label for="bcc">Bcc</Label>
+						<RecipientField
+							id="bcc"
+							name="bcc"
+							label="Bcc"
+							bind:value={bcc}
+							{ownDomain}
+							onchange={() => (dirty = true)}
+						/>
+					</div>
+				{:else}
+					<input type="hidden" name="cc" value={cc} />
+					<input type="hidden" name="bcc" value={bcc} />
+				{/if}
+
+				<div class="grid gap-2">
+					<Label for="subject">{meeting ? 'Title' : 'Subject'}</Label>
+					<Input id="subject" name="subject" value={initial.subject} />
+				</div>
+
+				{#if meeting}
+					<input type="hidden" name="meetingStart" value={meetingStart ?? ''} />
+					<input type="hidden" name="meetingEnd" value={meetingEnd ?? ''} />
+					<div class="grid gap-4 sm:grid-cols-3">
+						<div class="grid gap-2">
+							<Label for="meeting-date">Date</Label>
+							<Input
+								id="meeting-date"
+								type="date"
+								bind:value={meetingDate}
+								onchange={() => (times = null)}
+							/>
+						</div>
+						<div class="grid gap-2">
+							<Label for="meeting-start">Start</Label>
+							<Input id="meeting-start" type="time" step="300" bind:value={startTime} />
+						</div>
+						<div class="grid gap-2">
+							<Label for="meeting-end">End</Label>
+							<Input id="meeting-end" type="time" step="300" bind:value={endTime} />
+						</div>
+					</div>
+					<div class="grid gap-2">
+						<Label for="meeting-location">Location</Label>
+						<Input
+							id="meeting-location"
+							name="meetingLocation"
+							value={initial.meeting?.location ?? ''}
+						/>
+					</div>
+					{#if account?.provider === 'exchange'}
+						<div class="flex flex-col gap-3">
+							<div>
+								<Button variant="soft" disabled={finding} onclick={findTimes}>
+									{#if finding}<Spinner aria-label="Loading" />{/if}
+									Find a time
+								</Button>
+							</div>
+							{#if findError}
+								<p class="text-sm text-destructive">{findError}</p>
+							{/if}
+							{#if times}
+								<div class="flex flex-col gap-2 text-sm">
+									<ul class="flex flex-col gap-1">
+										{#each times.attendees as attendee (attendee.address)}
+											<li class="wrap-anywhere">
+												<span class="font-medium">
+													{attendee.address.toLowerCase() === account.email.toLowerCase()
+														? 'You'
+														: attendee.address}:
+												</span>
+												<span class="text-muted-foreground">
+													{#if attendee.busy === null}
+														no information
+													{:else if !attendee.busy.length}
+														free all day
+													{:else}
+														busy {attendee.busy
+															.map((b) => span(b) + (b.tentative ? ' (tentative)' : ''))
+															.join(', ')}
+													{/if}
+												</span>
+											</li>
+										{/each}
+									</ul>
+									{#if times.free.length}
+										<p class="text-muted-foreground">Free for everyone (click to choose):</p>
+										<div class="flex flex-wrap gap-2">
+											{#each times.free as range (range.start)}
+												{const chosen = $derived(
+													meetingStart !== null &&
+														Date.parse(meetingStart) === Date.parse(range.start)
+												)}
+												<Button
+													variant="secondary"
+													size="sm"
+													aria-pressed={chosen}
+													onclick={() => pick(range)}
+												>
+													{span(range)}
+												</Button>
+											{/each}
+										</div>
+									{:else}
+										<p class="text-muted-foreground">
+											No time between 08:00 and 18:00 suits everyone on this day.
+										</p>
+									{/if}
+								</div>
+							{/if}
+						</div>
+					{/if}
+				{/if}
+
+				<div class="grid gap-2">
+					<Label onclick={() => editor?.focus()}>Message</Label>
+					<HtmlEditor
+						bind:this={editor}
+						name="body"
+						value={initial.body}
+						label="Message"
+						font={account?.font ?? null}
+						autofocus={initial.mode !== 'new'}
+						onchange={() => (dirty = true)}
+						onescape={() => !confirmDiscard && !pending && close()}
+					/>
+				</div>
+
+				<div class={['flex flex-col gap-2', meeting && 'hidden']}>
+					{#if carried.length || files.length}
+						<ul class="flex flex-wrap gap-2" aria-label="Attachments">
+							{#each carried as attachment (attachment.partId)}
+								<AttachmentChip
+									source={{ ref: carriedRef, attachment }}
+									onremove={() => {
+										carried = carried.filter((a) => a !== attachment);
+										dirty = true;
+									}}
+								/>
+							{/each}
+							{#each files as file, index (index)}
+								<AttachmentChip
+									source={{ file }}
+									onremove={() => (files = files.filter((_, i) => i !== index))}
+								/>
+							{/each}
+						</ul>
+					{/if}
+					<input
+						bind:this={fileInput}
+						type="file"
+						multiple
+						class="sr-only"
+						tabindex="-1"
+						onchange={addFiles}
+					/>
+					<div>
+						<Button variant="soft" onclick={() => fileInput?.click()}>
+							<Paperclip />
+							Attach files
+						</Button>
+					</div>
+				</div>
+
+				{#if error}
+					<Alert.Root variant="destructive">
+						<Alert.Title class="wrap-anywhere">{error}</Alert.Title>
+					</Alert.Root>
+				{/if}
+
+				<!-- Send comes first in the markup, so that Enter in a field sends instead of saving a draft. -->
+				<div class="flex flex-row-reverse flex-wrap items-center gap-2 pt-2">
+					<Button type="submit" disabled={pending !== null}>
+						<Send />
+						{meeting ? 'Send invitation' : 'Send'}
+					</Button>
+					<Button type="submit" variant="soft" formaction="?/save" disabled={pending !== null}>
+						{#if pending === 'save'}<Spinner aria-label="Saving" />{/if}
+						Save draft
+					</Button>
+					<Button
+						variant="destructive"
+						class="mr-auto"
+						disabled={pending !== null}
+						onclick={() => (draftRef ? (confirmDiscard = true) : leave())}
+					>
+						Discard
+					</Button>
+				</div>
+			</form>
+		{/if}
+	</div>
 </div>
 
 <AlertDialog.Root bind:open={confirmDiscard}>
@@ -672,7 +681,7 @@
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Keep</AlertDialog.Cancel>
 			<AlertDialog.Action
-				class="bg-destructive text-white hover:bg-destructive/90"
+				variant="destructive-confirm"
 				onclick={() => {
 					confirmDiscard = false;
 					form?.requestSubmit(discardButton ?? undefined);
